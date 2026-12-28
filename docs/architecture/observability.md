@@ -9,11 +9,11 @@ Each API exposes an internal Prometheus-compatible `/metrics` endpoint.
 Long-lived workers expose the same format on their configured
 `*_WORKER_METRICS_PORT` (default `9100`) inside the Compose network. Metrics
 cover request count, latency and errors; database pool state; worker duration
-and failures; outbox backlog and age; SLA warnings/breaches; and
+and failures; outbox backlog and age; and
 low-cardinality module operation counters.
 
-Labels may contain service, module, worker, route template, status, operation,
-outcome, and SLA metric. User IDs, object IDs, filenames, SQL, query strings,
+Labels may contain service, module, worker, route template, status, operation and
+outcome. User IDs, object IDs, filenames, SQL, query strings,
 and request bodies are forbidden labels.
 
 API readiness validates dependencies, while API liveness checks the process.

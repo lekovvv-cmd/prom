@@ -5,9 +5,14 @@ images tagged by commit SHA, separate service/database credentials, non-root
 runtimes, readiness and liveness probes, and measured resource limits. Seed
 data is never an automatic production-startup step.
 
+For the module retirement use a maintenance window and the
+[upgrade and recovery instructions](backups.md). The demo identity provider
+is disabled in production. Provision a real identity integration before
+exposing this system to university users.
+
 ## Release order
 
-1. Build and scan Access, Projects, Service Desk, and platform-shell images.
+1. Build and scan Access, Projects, and platform-shell images.
 2. Back up the affected database and confirm the restore checkpoint.
 3. Apply additive migrations for Access, then selected product modules.
 4. Deploy APIs and workers with readiness gating.
@@ -15,7 +20,7 @@ data is never an automatic production-startup step.
 6. Verify canonical health routes, `/metrics`, login, one read flow, one write
    flow, outbox age, and worker failures.
 
-Projects, Service Desk, and Access can be released independently while
+Projects, and Access can be released independently while
 published contracts remain compatible. A shared SDK change rebuilds and tests
 all dependent images.
 

@@ -1,7 +1,5 @@
 # Database pool capacity
 
-Date: 2026-07-16
-
 All Python services construct SQLAlchemy engines through
 `platform_sdk.database.create_platform_engine`. PostgreSQL connections receive
 an explicit `statement_timeout` and low-cardinality `application_name`.
@@ -12,13 +10,8 @@ an explicit `statement_timeout` and low-cardinality `application_name`.
 | --- | ---: | ---: | ---: | ---: |
 | Access API | 1 | 5 | 5 | 10 |
 | Projects API | 1 | 5 | 5 | 10 |
-| Projects outbox worker | 1 | 2 | 0 | 2 |
-| Projects attachment cleanup worker | 1 | 1 | 0 | 1 |
-| Service Desk API | 1 | 5 | 5 | 10 |
-| Service Desk SLA worker | 1 | 2 | 1 | 3 |
-| Service Desk notification worker | 1 | 2 | 1 | 3 |
-| Service Desk attachment cleanup worker | 1 | 1 | 0 | 1 |
-| Total | 8 | 23 | 17 | 40 |
+| Projects worker (shared outbox and cleanup pool) | 1 | 5 | 5 | 10 |
+| Total | 3 | 15 | 15 | 30 |
 
 Migration and seed containers run sequentially before their API and are not
 part of steady-state capacity. Production deployment capacity is:
@@ -38,7 +31,7 @@ Scaling a service therefore requires an explicit pool-budget review.
 - `pool_pre_ping`: enabled
 - `statement_timeout`: 30,000 ms
 - API pools: `5 + 5`
-- worker pools: `2 + 1`
+- Projects worker pool: `5 + 5`
 
 The SDK exposes configured capacity plus checked-in, checked-out and overflow
 values. Metrics exporters must use `service`, `module`, `process_role` and

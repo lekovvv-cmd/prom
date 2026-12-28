@@ -8,7 +8,7 @@
 ```
 
 `up` starts one PostgreSQL server, runs migrations and idempotent demo setup in
-temporary containers, then starts the seven runtime containers. Only the gateway
+temporary containers, then starts the five runtime containers. Only the gateway
 is exposed at `http://localhost:5173`.
 
 ```powershell
@@ -18,6 +18,26 @@ is exposed at `http://localhost:5173`.
 `reset` removes local demo database and attachment volumes, then calls `up` to
 restore a ready demo. Repeating `up` preserves existing demo changes. Open
 `http://localhost:5173/`, choose a demo user, and enter code `000000`.
+
+Use `./dev.sh` in Linux or WSL with Docker integration, or `.\dev.cmd` on
+Windows. Default Compose project is `prom`. For isolated tests set both
+`COMPOSE_PROJECT_NAME` and `PLATFORM_PORT` in the shell. Use `E2E_BASE_URL`
+with that port for browser checks. Run `npm ci`, then
+`npm exec --workspace=@prom/platform-shell playwright install chromium` and
+`npm run test:e2e --workspace=@prom/platform-shell`. Tests write demo records.
+
+## Troubleshooting
+
+- If Docker is unavailable check `docker info` and the selected context.
+- Inspect `docker compose ps -a` and `docker compose logs --tail 100` after
+  startup errors. Verify `/healthz` and each internal `/health/ready`.
+- For authentication errors check cookie origin, time, issuer, JWKS and the
+  module id. Sign in again after RBAC changes.
+- For an existing volume, changing an environment variable does not rotate a
+  PostgreSQL password. Restore the original configuration before retrying.
+- For contract drift sync the locked workspace and regenerate contracts.
+- If the port is occupied choose another `PLATFORM_PORT`. Keep the original
+  project name when upgrading so Compose reuses the correct volumes.
 
 ## Coverage
 
@@ -35,8 +55,7 @@ npm ci
 npm run test:coverage
 ```
 
-For Access, use `apps/access-service` and its `tests` directory; for Service Desk,
-use `apps/service-desk/backend`. SDK coverage uses
+For Access, use `apps/access-service` and its `tests` directory. SDK coverage uses
 `packages/python/platform-sdk/src` with `packages/python/platform-sdk/tests`.
 Each Python run replaces the previous measurement. Reports are written to
 `coverage/`; frontend reports are in `apps/platform-shell/coverage/`.

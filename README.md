@@ -1,93 +1,52 @@
-# PROM platform workspace
+# Платформа ШПИУ ТюмГУ
 
-PROM is a modular university platform with a shared shell and three backend services:
+Действующий модуль ПРОМ (Projects) объединяет витрину, отклики, команды,
+задачи, отчёты, вложения и статистику. Предыдущая реализация Service Desk
+сохранена в [архивной ветке legacy/service-desk](https://github.com/lekovvv-cmd/prom/tree/legacy/service-desk).
 
-- `apps/access-service` — demo login, browser sessions, JWT/JWKS and central RBAC;
-- `apps/projects/backend` — Projects domain and its own PostgreSQL database;
-- `apps/service-desk/backend` — Service Desk domain and its own PostgreSQL database;
-- `apps/platform-shell` — React platform shell; product routes are lazy-loaded from module manifests;
-- `packages/python/platform-sdk` — infrastructure-only Python helpers.
+## Первый запуск
 
-One PostgreSQL server hosts three separately owned databases: `prom_access`, `project_showcase`, and `service_desk`. Services never access one another's databases. Browser traffic goes through the platform-shell gateway.
+Установите Docker с Compose v2. В корне клона выполните одну команду.
 
-## Start locally
+- Windows — `.\dev.cmd up`
+- Linux или WSL с интеграцией Docker Desktop — `./dev.sh up`
 
-Docker Desktop is the only required runtime.
+Откройте [платформу](http://localhost:5173/). Для другого порта задайте
+`PLATFORM_PORT`. При одном доступном модуле вход сразу открывает его витрину.
+При нескольких сервисах появятся выбор и переключатель.
 
-```powershell
-.\dev.cmd up
-```
-
-or:
-
-```bash
-./dev.sh up
-```
-
-`up` starts PostgreSQL, applies migrations and demo fixtures with temporary containers, then starts the seven runtime containers. Open `http://localhost:5173/`. Repeating `up` preserves existing demo data.
-
-| Surface | URL |
+| Демо-роль | Email |
 | --- | --- |
-| Platform shell | `http://localhost:5173/` |
-| Access API | `http://localhost:5173/api/access/v1/` |
-| Projects API | `http://localhost:5173/api/projects/v1/` |
-| Service Desk API | `http://localhost:5173/api/service-desk/v1/` |
+| Сотрудник | employee@utmn.ru |
+| Руководитель проектов | project.manager@utmn.ru |
+| Администратор платформы | admin@utmn.ru |
 
-The runtime containers are `postgres`, `access-service`, `projects-backend`, `projects-worker`, `service-desk-backend`, `service-desk-worker`, and `platform-shell`. The `tooling` and `test` Compose profiles contain temporary jobs only.
+Демо-форма подставляет код `000000`. В production этот вход отключён.
+До внедрения нужна интеграция с провайдером учётных записей университета.
 
-## Common commands
+## Устройство
 
-```powershell
-.\dev.cmd status
-.\dev.cmd logs access-service
-.\dev.cmd test
-.\dev.cmd test-unit
-.\dev.cmd generate-contracts
-.\dev.cmd architecture-check
-.\dev.cmd create-module example-module
-```
+| Контейнер | Назначение |
+| --- | --- |
+| `postgres` | Независимые базы `prom_access` и `project_showcase` |
+| `access-service` | Пользователи, группы, RBAC, сессии, JWT и JWKS |
+| `projects-backend` | API ПРОМа и метаданные вложений |
+| `projects-worker` | Обработка outbox и очистка файлов |
+| `platform-shell` | React, ленивые маршруты и Nginx |
 
-`reset` removes the local shared PostgreSQL and attachment volumes and brings back a ready demo. `down` preserves them.
+Постоянно работают пять контейнеров. Миграции и демо-данные выполняются
+одноразовыми заданиями. Шлюз публикует `/api/access/v1/`, `/api/projects/v1/`,
+`/.well-known/jwks.json` и `/healthz`. Схемы API хранятся в `contracts/openapi`,
+типы TypeScript в `contracts/generated`.
 
-```powershell
-.\dev.cmd reset
-```
+## Эксплуатация
 
-For host-side tooling, use Python 3.14 and Node 24:
+Перед обновлением существующего стенда прочитайте [инструкцию обновления и
+восстановления](docs/operations/backups.md). Команда `down` сохраняет тома.
+Команда `reset` уничтожает локальные данные, используйте её только на одноразовых стендах.
 
-```powershell
-npm.cmd ci
-npm.cmd run test
-npm.cmd run build
-npm.cmd run check:contracts
-```
-
-OpenAPI snapshots are committed in `contracts/openapi/`; regenerate them after an API change with `npm run generate:contracts`. The CI contract job rejects stale snapshots.
-
-## Demo identities
-
-After `up`, the development Access Service
-accepts code `000000` for the seeded accounts: `employee@utmn.ru`,
-`project.manager@utmn.ru`, `sd.manager@utmn.ru`, `sd.admin@utmn.ru`, and
-`admin@utmn.ru`. The backend verifies this code and creates the same browser
-session used by the platform. Demo login is available only outside production.
-The Access, Projects, and Service Desk seed jobs populate their own demo users
-using consistent UUIDs and email addresses.
-
-## Production configuration
-
-Copy `.env.example` only as a local inventory; inject production values from a
-secret manager. Production startup rejects default signing material, empty
-PostgreSQL passwords, debug mode, and missing
-issuer/audience values.
-
-The primary prefixes are `PLATFORM_`, `ACCESS_`, `PROJECTS_`,
-and `SERVICE_DESK_`. Attachments use local filesystem volumes. See
-[secrets and configuration](docs/operations/secrets.md) and
-[deployment](docs/operations/deployment.md).
-
-## Documentation
-
-Architecture, module boundaries and operational instructions are in [docs/architecture](docs/architecture/overview.md), [docs/development](docs/development/local-development.md), and [docs/operations](docs/operations/deployment.md). Architectural decisions are recorded in `docs/adr/`.
-
-User testing: [Service Desk guide for test users (Russian)](docs/user-guides/service-desk-testing-guide.md).
+- [Локальные проверки и устранение ошибок](docs/development/local-development.md)
+- [Подключение нового модуля](docs/development/new-module.md)
+- [Архитектура](docs/architecture/overview.md) и [ADR](docs/adr/)
+- [Авторизация](docs/architecture/auth-and-rbac.md) и [владение данными](docs/architecture/data-ownership.md)
+- [Развёртывание](docs/operations/deployment.md) и [настройка секретов](docs/operations/secrets.md)

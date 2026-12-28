@@ -80,3 +80,14 @@ and the final effective platform administrator cannot be removed.
 Central permissions gate module operations. Object-level ownership, state
 transitions, optimistic versions, privacy, and row policies remain in the module
 that owns the business object.
+
+## Local accounts and migration
+
+The demo seed creates a platform administrator, a project manager and an
+employee. Historical project participants retain their UUIDs. Changing a demo
+profile label or email never grants a platform role. The retirement migration
+removes obsolete role and permission links, preserves other assignments and
+groups, and increments affected session versions. Previously issued product
+JWTs are locally verified until expiry. Drain old tokens or rotate the signing
+key and restart verifiers in the maintenance window. Use the current audience
+configuration shown in the [upgrade procedure](../operations/backups.md).

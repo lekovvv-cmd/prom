@@ -1,13 +1,10 @@
-# ADR-010: Versioned APIs with compatibility aliases
+# ADR-010: Versioned APIs
 
-Status: superseded by the runtime simplification pass.
+Gateway routes follow `/api/<service>/v1/`. Current prefixes are
+`/api/access/v1/` and `/api/projects/v1/`. The gateway strips the service name
+before forwarding. Legacy compatibility aliases were retired. Unknown API
+prefixes return 404. The shell serves browser routes independently.
 
-Gateway exposes `/api/access/v1`, `/api/projects/v1`, and
-`/api/service-desk/v1`. The gateway formerly exposed `/api` and
-`/service-desk-api` as temporary compatibility aliases. Those aliases were
-removed after auditing the current clients; all supported browser calls use
-the canonical versioned routes.
-
-The former compatibility responses included `Deprecation`, `Sunset`, and
-`Link` headers. New clients and generated contracts use canonical paths. The
-gateway contains no product logic.
+Only the owning backend defines schemas. Store the OpenAPI snapshot and
+generated TypeScript types together. Run `npm run generate:contracts` after
+an API change and `npm run check:contracts` before publishing.

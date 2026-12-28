@@ -8,7 +8,6 @@ Do not commit secrets or print them in CI.
 | `PLATFORM_` | platform | environment and gateway settings |
 | `ACCESS_` | Access | PostgreSQL URL, RSA signing key, key ID, issuer, audiences |
 | `PROJECTS_` | Projects | PostgreSQL URL, Access JWKS, upload directory, limits |
-| `SERVICE_DESK_` | Service Desk | PostgreSQL URL, Access JWKS, storage directory, workers |
 
 Attachments use local filesystem volumes. Logs are JSON with request IDs;
 Prometheus metrics are available at `/metrics`.

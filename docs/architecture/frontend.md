@@ -19,3 +19,12 @@ selectors in the global layer. Bundle checks separately cap initial JavaScript,
 initial CSS, the largest lazy JavaScript chunk, and the largest lazy CSS chunk.
 CSS Modules remain reserved for genuinely complex local layout or interaction
 cases; shared visual patterns belong in `@prom/ui`.
+
+The shell resolves the longest matching route prefix at a segment boundary.
+Manifests provide navigation, optional icons, visibility rules and the optional
+profile route. Projects permits public showcase links and protects its private
+routes. Other modules require authentication by default. After session loading,
+the home page intersects registered manifests with accessible modules. Zero
+matches show a message and logout, one redirects, multiple show the selector.
+The header offers switching only for multiple matches. Backend checks remain
+authoritative.
