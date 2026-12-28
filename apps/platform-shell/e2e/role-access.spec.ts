@@ -30,6 +30,17 @@ for (const [width, height] of [
       }
       await expect(page).toHaveURL(/\/login\?next=%2Fprojects$/);
       await expectNoHorizontalOverflow(page);
+      const roles = page.locator(".role-option");
+      await expect(roles).toHaveCount(3);
+      expect(
+        await roles.evaluateAll((cards) =>
+          cards.every((card) =>
+            Array.from(card.children).every(
+              (label) => label.scrollWidth <= label.clientWidth + 1,
+            ),
+          ),
+        ),
+      ).toBe(true);
       await attachScreenshot(page, testInfo, "login");
       await page.getByRole("button").filter({ hasText: "Сотрудник" }).click();
       await page.getByRole("button", { name: "Войти", exact: true }).click();

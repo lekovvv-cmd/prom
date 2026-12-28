@@ -1,5 +1,8 @@
 .login-form .role-option {
-  min-height: 132px;
+  @apply grid cursor-pointer text-left;
+  grid-template-columns: minmax(0, 1fr);
+  border: 1px solid var(--border);
+  background: var(--c-116);
   gap: 7px;
   padding: 16px;
   border-radius: 10px;
@@ -30,11 +33,7 @@
 }
 
 .login-form .role-option span {
-  @apply block;
-  overflow: visible;
-  @apply min-w-0;
-  text-overflow: clip;
-  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .login-form .role-option-title {
@@ -47,7 +46,6 @@
   color: var(--c-028);
   font-size: 13px;
   line-height: 1.35;
-  overflow-wrap: anywhere;
 }
 
 .login-form .role-option-description {
@@ -67,16 +65,10 @@
   .login-form .role-switcher {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
-}
-
-@media (min-width: 1080px) {
   .login-form .role-option {
     min-height: 94px;
-    padding: 14px;
+    padding: 14px 12px;
   }
-}
-
-@media (min-width: 1080px) {
   .login-form .role-option .role-option-description {
     @apply hidden;
   }
@@ -85,13 +77,8 @@
 @media (max-width: 980px) {
   .login-shell {
     grid-template-columns: 1fr;
+    width: min(620px, 100%);
     gap: 30px;
-  }
-}
-
-@media (max-width: 980px) {
-  .login-copy {
-    max-width: 620px;
   }
 }
 
@@ -124,17 +111,5 @@
 @media (max-width: 640px) {
   .login-form {
     padding: 20px;
-  }
-}
-
-@media (max-width: 640px) {
-  .login-form .role-switcher {
-    grid-template-columns: 1fr;
-  }
-}
-
-@media (max-width: 640px) {
-  .login-form .role-option {
-    min-height: 0;
   }
 }

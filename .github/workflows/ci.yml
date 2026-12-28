@@ -229,6 +229,8 @@ jobs:
           uv lock --check
           docker compose config --quiet
           node tools/gateway/check.mjs
+          npm run check:contracts
+          npm run typecheck
           python tools/generators/create_module.py room-sample --remove
           uv lock --check
       - run: git diff --exit-code
