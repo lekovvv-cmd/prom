@@ -16,9 +16,9 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class AccessSettings(BaseSettings):
     environment: str = "development"
     debug: bool = False
-    database_url: str = "postgresql+psycopg://prom_access:prom_access@access-db:5432/prom_access"
+    database_url: str = "postgresql+psycopg://prom_access:prom_access@postgres:5432/prom_access"
     token_issuer: str = "prom-access"
-    token_audiences: str = "projects,service-desk"
+    token_audiences: str = "projects"
     token_ttl_seconds: int = 900
     jwt_private_key: str | None = None
     jwt_private_key_file: str | None = None

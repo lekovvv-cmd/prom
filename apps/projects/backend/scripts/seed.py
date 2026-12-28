@@ -20,8 +20,8 @@ DEMO_IDENTITY_USER_IDS = {
     "admin@utmn.ru": uuid.UUID("00000000-0000-0000-0000-000000000001"),
     "project.manager@utmn.ru": uuid.UUID("00000000-0000-0000-0000-000000000002"),
     "employee@utmn.ru": uuid.UUID("00000000-0000-0000-0000-000000000003"),
-    "sd.manager@utmn.ru": uuid.UUID("00000000-0000-0000-0000-000000000004"),
-    "sd.admin@utmn.ru": uuid.UUID("00000000-0000-0000-0000-000000000005"),
+    "analyst@utmn.ru": uuid.UUID("00000000-0000-0000-0000-000000000004"),
+    "coordinator@utmn.ru": uuid.UUID("00000000-0000-0000-0000-000000000005"),
 }
 
 
@@ -37,7 +37,9 @@ def upsert_user(
     competencies: str | None = None,
     about: str | None = None,
 ) -> User:
-    user = repo.get_by_email(email)
+    user = repo.get_by_id(user_id) if user_id else None
+    if user is None:
+        user = repo.get_by_email(email)
     if user is not None:
         return user
     return repo.create(
@@ -115,25 +117,25 @@ def main() -> None:
             competencies="Коммуникации, Русский язык, Наставничество, Организация встреч",
             about="Помогает с коммуникациями, методическими материалами и сопровождением участников.",
         )
-        sd_manager = upsert_user(
+        analyst = upsert_user(
             repo,
-            email="sd.manager@utmn.ru",
-            user_id=DEMO_IDENTITY_USER_IDS["sd.manager@utmn.ru"],
-            full_name="Менеджер Service Desk",
+            email="analyst@utmn.ru",
+            user_id=DEMO_IDENTITY_USER_IDS["analyst@utmn.ru"],
+            full_name="Аналитик проектов",
             role=UserRole.EMPLOYEE,
-            department="Service Desk",
-            position="Менеджер Service Desk",
+            department="ШПИУ",
+            position="Аналитик проектов",
             competencies="SQL, Аналитика данных, Интервью, Визуализация данных",
-            about="Создаёт заявки и участвует в работе Service Desk.",
+            about="Анализирует данные проектов.",
         )
         upsert_user(
             repo,
-            email="sd.admin@utmn.ru",
-            user_id=DEMO_IDENTITY_USER_IDS["sd.admin@utmn.ru"],
-            full_name="Администратор Service Desk",
+            email="coordinator@utmn.ru",
+            user_id=DEMO_IDENTITY_USER_IDS["coordinator@utmn.ru"],
+            full_name="Координатор проектов",
             role=UserRole.EMPLOYEE,
-            department="Service Desk",
-            position="Администратор Service Desk",
+            department="ШПИУ",
+            position="Координатор проектов",
         )
 
         if db.query(Project).count() == 0:
@@ -188,8 +190,8 @@ def main() -> None:
                     status=ProjectStatus.ACTIVE,
                     start_date=date(2026, 10, 1),
                     end_date=date(2026, 12, 15),
-                    responsible_user_id=sd_manager.id,
-                    contact_email="sd.manager@utmn.ru",
+                    responsible_user_id=analyst.id,
+                    contact_email="analyst@utmn.ru",
                     required_competencies="Опросы, Интервью, Аналитика данных",
                     competency_blocks=competency_blocks(
                         ("Полевое исследование", ["Опросы", "Интервью"]),
@@ -240,7 +242,7 @@ def main() -> None:
                     ProjectMember(project_id=projects[0].id, user_id=project_manager.id, member_role=ProjectMemberRole.MANAGER),
                     ProjectMember(
                         project_id=projects[0].id,
-                        user_id=sd_manager.id,
+                        user_id=analyst.id,
                         member_role=ProjectMemberRole.WORKING_GROUP_MEMBER,
                     ),
                     ProjectMember(
@@ -259,9 +261,9 @@ def main() -> None:
                     ),
                     ProjectResponse(
                         project_id=projects[0].id,
-                        user_id=sd_manager.id,
-                        full_name=sd_manager.full_name,
-                        email=sd_manager.email,
+                        user_id=analyst.id,
+                        full_name=analyst.full_name,
+                        email=analyst.email,
                         comment="Готов подключиться к аналитике и структуре данных.",
                         competencies="SQL, аналитика, визуализация",
                         status=ProjectResponseStatus.CONTACTED,
@@ -281,9 +283,9 @@ def main() -> None:
                     ),
                     ProjectResponse(
                         project_id=projects[2].id,
-                        user_id=sd_manager.id,
-                        full_name=sd_manager.full_name,
-                        email=sd_manager.email,
+                        user_id=analyst.id,
+                        full_name=analyst.full_name,
+                        email=analyst.email,
                         comment="Могу провести интервью и обработать результаты.",
                         competencies="Интервью, анализ качественных данных",
                         status=ProjectResponseStatus.VIEWED,

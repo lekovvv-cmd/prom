@@ -7,7 +7,6 @@ from access_service.domain.models import Module, Permission, Role
 
 MODULES = {
     "projects": "Projects",
-    "service-desk": "Service Desk",
 }
 
 PERMISSIONS = {
@@ -28,19 +27,6 @@ PERMISSIONS = {
     "projects.manage_users": ("Manage project users", "projects"),
     "projects.manage_settings": ("Manage project settings", "projects"),
     "projects.audit.view": ("View project audit log", "projects"),
-    "service_desk.access": ("Access Service Desk", "service-desk"),
-    "service_desk.be_assignee": ("Be assigned to Service Desk tickets", "service-desk"),
-    "service_desk.assign": ("Assign Service Desk tickets", "service-desk"),
-    "service_desk.approve": ("Approve Service Desk tickets", "service-desk"),
-    "service_desk.change_priority": ("Change Service Desk ticket priority", "service-desk"),
-    "service_desk.view_all_tickets": ("View all Service Desk tickets", "service-desk"),
-    "service_desk.view_reports": ("View Service Desk reports", "service-desk"),
-    "service_desk.manage_catalog": ("Manage Service Desk catalog", "service-desk"),
-    "service_desk.manage_sla": ("Manage Service Desk SLA", "service-desk"),
-    "service_desk.manage_access": ("Manage Service Desk access", "service-desk"),
-    "service_desk.manage_templates": ("Manage Service Desk templates", "service-desk"),
-    "service_desk.manage_routing": ("Manage Service Desk routing", "service-desk"),
-    "service_desk.manage_approval_workflows": ("Manage approval workflows", "service-desk"),
 }
 
 ROLES: dict[str, tuple[str, str | None, set[str]]] = {
@@ -63,38 +49,6 @@ ROLES: dict[str, tuple[str, str | None, set[str]]] = {
             "projects.manage_responses",
             "projects.manage_tasks",
             "projects.manage_reports",
-        },
-    ),
-    "service_desk_manager": (
-        "Менеджер Service Desk",
-        "service-desk",
-        {
-            "service_desk.access",
-            "service_desk.be_assignee",
-            "service_desk.assign",
-            "service_desk.approve",
-            "service_desk.change_priority",
-            "service_desk.view_all_tickets",
-            "service_desk.view_reports",
-        },
-    ),
-    "service_desk_admin": (
-        "Администратор Service Desk",
-        "service-desk",
-        {
-            "service_desk.access",
-            "service_desk.be_assignee",
-            "service_desk.assign",
-            "service_desk.approve",
-            "service_desk.change_priority",
-            "service_desk.view_all_tickets",
-            "service_desk.view_reports",
-            "service_desk.manage_catalog",
-            "service_desk.manage_sla",
-            "service_desk.manage_access",
-            "service_desk.manage_templates",
-            "service_desk.manage_routing",
-            "service_desk.manage_approval_workflows",
         },
     ),
 }

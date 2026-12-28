@@ -88,10 +88,10 @@ class UserService:
             return "Администратор ШПИУ"
         if email == "project.manager@utmn.ru":
             return "Руководитель проекта"
-        if email == "sd.manager@utmn.ru":
-            return "Менеджер Service Desk"
-        if email == "sd.admin@utmn.ru":
-            return "Администратор Service Desk"
+        if email == "analyst@utmn.ru":
+            return "Аналитик проектов"
+        if email == "coordinator@utmn.ru":
+            return "Координатор проектов"
         if email == "employee@utmn.ru":
             return "Сотрудник ШПИУ"
         return email.split("@", maxsplit=1)[0].replace(".", " ").title()

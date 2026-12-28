@@ -18,5 +18,10 @@
 **/*.db
 **/storage
 *.log
-PROM_ARCHITECTURE_MIGRATION_MEGA_FINAL.md
 shpiu_project_agent_files
+**/.env
+**/.env.*
+**/*.pem
+**/*.key
+**/*.egg-info
+**/*.pyc

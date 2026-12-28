@@ -45,13 +45,15 @@ try {
         "up" {
             & docker compose up -d --wait postgres
             if ($LASTEXITCODE -ne 0) { throw "PostgreSQL startup failed." }
-            Invoke-PromPython tools/postgres/ensure_generated_databases.py
-            if ($LASTEXITCODE -ne 0) { throw "Generated module database setup failed." }
-            foreach ($service in @("access-service", "projects-backend", "service-desk-backend", "platform-shell")) {
+            if (Test-Path "apps/*/platform/registration.json") {
+                Invoke-PromPython tools/postgres/ensure_generated_databases.py
+                if ($LASTEXITCODE -ne 0) { throw "Generated module database setup failed." }
+            }
+            foreach ($service in @("access-service", "projects-backend", "platform-shell")) {
                 & docker compose build $service
                 if ($LASTEXITCODE -ne 0) { throw "Docker image build failed: $service" }
             }
-            foreach ($job in @("access-migrate", "projects-migrate", "service-desk-migrate", "access-seed", "projects-seed", "platform-bootstrap", "service-desk-seed")) {
+            foreach ($job in @("access-migrate", "projects-migrate", "access-seed", "projects-seed")) {
                 & docker compose --profile tooling run --rm --no-deps $job
                 if ($LASTEXITCODE -ne 0) { throw "One-shot job '$job' failed." }
             }
@@ -70,13 +72,12 @@ try {
                 throw "Docker Compose startup failed."
             }
             & docker compose ps
+            $port = ((& docker compose port platform-shell 80) -split ":")[-1]
             Write-Host ""
-            Write-Host "PROM:                 http://localhost:5173/" -ForegroundColor Green
-            Write-Host "Projects:             http://localhost:5173/projects"
-            Write-Host "Service Desk:         http://localhost:5173/service-desk"
-            Write-Host "Access API:           http://localhost:5173/api/access/v1/"
-            Write-Host "Projects API:         http://localhost:5173/api/projects/v1/"
-            Write-Host "Service Desk API:     http://localhost:5173/api/service-desk/v1/"
+            Write-Host "PROM:                 http://localhost:$port/" -ForegroundColor Green
+            Write-Host "Projects:             http://localhost:$port/projects"
+            Write-Host "Access API:           http://localhost:$port/api/access/v1/"
+            Write-Host "Projects API:         http://localhost:$port/api/projects/v1/"
         }
         "down" { & docker compose down }
         "restart" { & docker compose restart @Services }
@@ -89,17 +90,18 @@ try {
             & $PSCommandPath up
         }
         "test" {
+            & docker compose --profile test run --rm access-tests
+            if ($LASTEXITCODE -ne 0) { throw "Access tests failed." }
             & docker compose --profile test run --rm projects-tests
             if ($LASTEXITCODE -ne 0) { throw "Projects tests failed." }
-            & docker compose --profile test run --rm service-desk-tests
-            if ($LASTEXITCODE -ne 0) { throw "Service Desk tests failed." }
             & docker compose --profile test run --rm frontend-tests
             if ($LASTEXITCODE -ne 0) { throw "Frontend tests failed." }
         }
         "test-unit" { & npm.cmd run test }
         "test-integration" {
+            & docker compose --profile test run --rm access-tests
+            if ($LASTEXITCODE -ne 0) { throw "Access tests failed." }
             & docker compose --profile test run --rm projects-tests
-            if ($LASTEXITCODE -eq 0) { & docker compose --profile test run --rm service-desk-tests }
         }
         "test-e2e" { & npm.cmd run test:e2e --workspace=@prom/platform-shell }
         "generate-contracts" { & npm.cmd run generate:contracts }

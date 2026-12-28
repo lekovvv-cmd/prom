@@ -116,7 +116,7 @@ def test_direct_and_group_roles_compose_and_removals_revoke_access(
     employee.assignments.append(UserRoleAssignment(role=roles["employee"]))
     session.commit()
     group = create_group(
-        GroupInput(code="service-desk-managers", title="Service Desk managers"),
+        GroupInput(code="project-managers", title="Project managers"),
         request(),
         admin,
         session,
@@ -124,7 +124,7 @@ def test_direct_and_group_roles_compose_and_removals_revoke_access(
     add_group_member(group.id, employee.id, request(), admin, session)
     add_group_role(
         group.id,
-        roles["service_desk_manager"].id,
+        roles["project_manager"].id,
         request(),
         admin,
         session,
@@ -132,12 +132,12 @@ def test_direct_and_group_roles_compose_and_removals_revoke_access(
 
     effective = permissions_for(session, employee)
     assert "projects.respond" in effective
-    assert "service_desk.assign" in effective
+    assert "projects.create" in effective
     version_with_group = employee.session_version
 
     remove_group_role(
         group.id,
-        roles["service_desk_manager"].id,
+        roles["project_manager"].id,
         request(),
         admin,
         session,
@@ -145,11 +145,11 @@ def test_direct_and_group_roles_compose_and_removals_revoke_access(
     session.refresh(employee)
     assert employee.session_version == version_with_group + 1
     assert "projects.respond" in permissions_for(session, employee)
-    assert "service_desk.assign" not in permissions_for(session, employee)
+    assert "projects.create" not in permissions_for(session, employee)
 
     add_group_role(
         group.id,
-        roles["service_desk_manager"].id,
+        roles["project_manager"].id,
         request(),
         admin,
         session,
@@ -158,7 +158,7 @@ def test_direct_and_group_roles_compose_and_removals_revoke_access(
     remove_group_member(group.id, employee.id, request(), admin, session)
     session.refresh(employee)
     assert employee.session_version == version_with_restored_group + 1
-    assert "service_desk.assign" not in permissions_for(session, employee)
+    assert "projects.create" not in permissions_for(session, employee)
 
 
 def test_last_admin_cannot_be_removed_from_admin_group(session: Session) -> None:
@@ -233,7 +233,7 @@ def test_temporary_module_is_dynamic_and_role_integrity_is_enforced(session: Ses
                 code="invalid_cross_module",
                 title="Invalid cross module role",
                 module_id="projects",
-                permissions=["service_desk.access"],
+                permissions=["documents.access"],
             ),
             request(),
             admin,

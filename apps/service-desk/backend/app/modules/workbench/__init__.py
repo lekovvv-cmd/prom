@@ -1,1 +1,0 @@
-"""Manager Workbench read model."""

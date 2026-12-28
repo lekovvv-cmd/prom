@@ -10,8 +10,6 @@ USERS = {
     "admin@utmn.ru": ("00000000-0000-0000-0000-000000000001", "Администратор платформы", "platform_admin"),
     "project.manager@utmn.ru": ("00000000-0000-0000-0000-000000000002", "Руководитель проектов", "project_manager"),
     "employee@utmn.ru": ("00000000-0000-0000-0000-000000000003", "Сотрудник", "employee"),
-    "sd.manager@utmn.ru": ("00000000-0000-0000-0000-000000000004", "Менеджер Service Desk", "service_desk_manager"),
-    "sd.admin@utmn.ru": ("00000000-0000-0000-0000-000000000005", "Администратор Service Desk", "service_desk_admin"),
 }
 
 
@@ -20,6 +18,8 @@ def main() -> None:
         roles = ensure_access_catalog(session)
         for email, (user_id, name, role_code) in USERS.items():
             user = session.scalar(select(PlatformUser).where(PlatformUser.email == email))
+            if user is not None and user.id != user_id:
+                raise ValueError(f"Demo email is owned by a different identity: {email}")
             if user is None:
                 user = PlatformUser(id=user_id, external_subject=f"local:{email}", email=email, display_name=name)
                 session.add(user)

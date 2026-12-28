@@ -12,13 +12,13 @@ def test_health_detects_one_stale_job_without_masking_it_by_another(tmp_path) ->
     state = {
         "started_at": now - 100,
         "tasks": {
-            "sla": {"last_success": now - 100, "stale_after_seconds": 30},
+            "exports": {"last_success": now - 100, "stale_after_seconds": 30},
             "notifications": {"last_success": now, "stale_after_seconds": 30},
         },
     }
     path.write_text(json.dumps(state), encoding="utf-8")
-    assert not check_health(("sla", "notifications"), path=path)
+    assert not check_health(("exports", "notifications"), path=path)
 
-    state["tasks"]["sla"]["last_success"] = now
+    state["tasks"]["exports"]["last_success"] = now
     path.write_text(json.dumps(state), encoding="utf-8")
-    assert check_health(("sla", "notifications"), path=path)
+    assert check_health(("exports", "notifications"), path=path)

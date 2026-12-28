@@ -33,3 +33,7 @@ apps/*/backend/.quarantine/
 *.log
 docker-compose*.log
 outputs/identity-migration/
+*.pem
+*.key
+*.dump
+*.prom-generator.tmp

@@ -126,7 +126,7 @@ def test_cached_jwks_verifier_accepts_a_valid_token() -> None:
             expires_at=datetime.now(UTC) - timedelta(minutes=2),
         ),
         lambda key: platform_token(key, issuer="wrong-issuer"),
-        lambda key: platform_token(key, audience="service-desk"),
+        lambda key: platform_token(key, audience="documents"),
         lambda key: platform_token(key, kid=None),
         lambda key: platform_token(key, kid="unknown-key"),
         lambda key: platform_token(

@@ -25,7 +25,7 @@ def test_database_guard_requires_postgres_with_password() -> None:
 
 def test_security_config_helpers_normalize_values() -> None:
     assert is_insecure_secret("change-me-in-production-at-least-32-bytes")
-    assert parse_nonempty_csv("projects, service-desk, ") == (
+    assert parse_nonempty_csv("projects, documents, ") == (
         "projects",
-        "service-desk",
+        "documents",
     )

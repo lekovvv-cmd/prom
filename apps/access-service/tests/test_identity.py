@@ -66,7 +66,7 @@ def production_settings(**overrides: object) -> AccessSettings:
         "environment": "production",
         "database_url": "postgresql+psycopg://access:secret@db/access",
         "token_issuer": "https://prom.example/access",
-        "token_audiences": "projects,service-desk",
+        "token_audiences": "projects,documents",
         "jwt_private_key": private_key.private_bytes(
             serialization.Encoding.PEM,
             serialization.PrivateFormat.PKCS8,
@@ -100,4 +100,4 @@ def test_production_settings_reject_unsafe_configuration(
 def test_production_settings_accept_valid_configuration() -> None:
     configured = production_settings()
 
-    assert configured.token_audience_values == ("projects", "service-desk")
+    assert configured.token_audience_values == ("projects", "documents")

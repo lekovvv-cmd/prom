@@ -77,18 +77,6 @@ class ServiceMetrics:
             common,
             registry=self.registry,
         )
-        self.sla_warnings = Counter(
-            "prom_sla_warnings_total",
-            "PROM Service Desk SLA warnings emitted.",
-            [*common, "metric"],
-            registry=self.registry,
-        )
-        self.sla_breaches = Counter(
-            "prom_sla_breaches_total",
-            "PROM Service Desk SLA breaches detected.",
-            [*common, "metric"],
-            registry=self.registry,
-        )
         self.business_operations = Counter(
             "prom_business_operations_total",
             "PROM module business operations.",
@@ -142,12 +130,6 @@ class ServiceMetrics:
 
     def record_business_operation(self, operation: str, *, outcome: str = "success") -> None:
         self.business_operations.labels(*self.labels, operation, outcome).inc()
-
-    def record_sla_warning(self, metric: str) -> None:
-        self.sla_warnings.labels(*self.labels, metric).inc()
-
-    def record_sla_breach(self, metric: str) -> None:
-        self.sla_breaches.labels(*self.labels, metric).inc()
 
 
 @lru_cache(maxsize=None)

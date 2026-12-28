@@ -381,7 +381,7 @@ def test_response_availability_depends_on_project_status(client):
         f"/api/projects/{paused.json()['id']}/responses",
         json={
             **employee_response_payload("Pytest Anonymous Response Employee"),
-            "email": "sd.manager@utmn.ru",
+            "email": "analyst@utmn.ru",
         },
     )
     assert anonymous_response.status_code == 401
@@ -439,7 +439,7 @@ def test_response_availability_depends_on_project_status(client):
 def test_manager_sees_only_own_project_responses(client):
     headers = admin_headers(client)
     employee_headers = auth_headers(client, "employee@utmn.ru")
-    analyst_headers = auth_headers(client, "sd.manager@utmn.ru")
+    analyst_headers = auth_headers(client, "analyst@utmn.ru")
     manager_headers = auth_headers(client, "project.manager@utmn.ru")
     manager = client.get("/api/me", headers=manager_headers)
     assert manager.status_code == 200
@@ -475,7 +475,7 @@ def test_manager_sees_only_own_project_responses(client):
         f"/api/projects/{other_project.json()['id']}/responses",
         json={
             **employee_response_payload("Scoped Hidden Employee"),
-            "email": "sd.manager@utmn.ru",
+            "email": "analyst@utmn.ru",
         },
         headers=analyst_headers,
     )
@@ -550,7 +550,7 @@ def test_manager_sees_only_own_project_responses(client):
 def test_user_response_list_withdraw_and_admin_delete(client):
     headers = admin_headers(client)
     employee_headers = auth_headers(client, "employee@utmn.ru")
-    analyst_headers = auth_headers(client, "sd.manager@utmn.ru")
+    analyst_headers = auth_headers(client, "analyst@utmn.ru")
 
     created = client.post(
         "/api/admin/projects",
@@ -606,7 +606,7 @@ def test_user_response_list_withdraw_and_admin_delete(client):
 
     analyst_payload = {
         **employee_response_payload("Self Service Analyst"),
-        "email": "sd.manager@utmn.ru",
+        "email": "analyst@utmn.ru",
     }
     analyst_response = client.post(
         f"/api/projects/{project_id}/responses",
@@ -640,11 +640,11 @@ def test_user_response_list_withdraw_and_admin_delete(client):
 def test_my_projects_include_accepted_responses_and_working_group(client):
     headers = admin_headers(client)
     employee_headers = auth_headers(client, "employee@utmn.ru")
-    analyst_headers = auth_headers(client, "sd.manager@utmn.ru")
+    analyst_headers = auth_headers(client, "analyst@utmn.ru")
 
     users = client.get("/api/admin/users", headers=headers)
     assert users.status_code == 200
-    analyst = next(user for user in users.json() if user["email"] == "sd.manager@utmn.ru")
+    analyst = next(user for user in users.json() if user["email"] == "analyst@utmn.ru")
 
     accepted_project = client.post(
         "/api/admin/projects",
@@ -714,7 +714,7 @@ def test_my_projects_include_accepted_responses_and_working_group(client):
 def test_project_competency_blocks_and_coverage(client):
     headers = admin_headers(client)
     employee_headers = auth_headers(client, "employee@utmn.ru")
-    analyst_headers = auth_headers(client, "sd.manager@utmn.ru")
+    analyst_headers = auth_headers(client, "analyst@utmn.ru")
 
     payload = project_payload("Pytest competency coverage project", "active")
     payload["required_competencies"] = None
@@ -737,7 +737,7 @@ def test_project_competency_blocks_and_coverage(client):
         f"/api/projects/{project_id}/responses",
         json={
             "full_name": "Pytest SQL Analyst",
-            "email": "sd.manager@utmn.ru",
+            "email": "analyst@utmn.ru",
             "comment": "Закрываю SQL вторым участником.",
             "competencies": "SQL",
         },
@@ -814,7 +814,7 @@ def test_project_recommendations_and_profile_competency_response(client):
 def test_project_tasks_workspace_and_result_files(client):
     headers = admin_headers(client)
     employee_headers = auth_headers(client, "employee@utmn.ru")
-    analyst_headers = auth_headers(client, "sd.manager@utmn.ru")
+    analyst_headers = auth_headers(client, "analyst@utmn.ru")
     manager_headers = auth_headers(client, "project.manager@utmn.ru")
 
     users = client.get("/api/admin/users", headers=headers)
@@ -929,7 +929,7 @@ def test_manager_scope_admin_only_and_project_hunting(client):
 
     users_for_admin = client.get("/api/admin/users", headers=headers)
     assert users_for_admin.status_code == 200
-    analyst = next(user for user in users_for_admin.json() if user["email"] == "sd.manager@utmn.ru")
+    analyst = next(user for user in users_for_admin.json() if user["email"] == "analyst@utmn.ru")
 
     manager_users = client.get("/api/admin/users", headers=manager_headers)
     assert manager_users.status_code == 403
@@ -940,7 +940,7 @@ def test_manager_scope_admin_only_and_project_hunting(client):
         "/api/users/directory", params={"search": "SQL"}, headers=manager_headers
     )
     assert directory.status_code == 200
-    assert any(user["email"] == "sd.manager@utmn.ru" for user in directory.json())
+    assert any(user["email"] == "analyst@utmn.ru" for user in directory.json())
 
     own_payload = project_payload("Pytest manager hunting project", "active")
     own_payload["required_competencies"] = None
@@ -956,7 +956,7 @@ def test_manager_scope_admin_only_and_project_hunting(client):
     )
     assert candidates.status_code == 200, candidates.text
     analyst_candidate = next(
-        item for item in candidates.json()["items"] if item["email"] == "sd.manager@utmn.ru"
+        item for item in candidates.json()["items"] if item["email"] == "analyst@utmn.ru"
     )
     assert analyst_candidate["match_score"] >= 1
     assert analyst_candidate["matched_competencies"] == ["SQL"]
@@ -967,7 +967,7 @@ def test_manager_scope_admin_only_and_project_hunting(client):
     )
     assert add_member.status_code == 200, add_member.text
     assert any(
-        member["email"] == "sd.manager@utmn.ru" and member["member_role"] == "working_group_member"
+        member["email"] == "analyst@utmn.ru" and member["member_role"] == "working_group_member"
         for member in add_member.json()["members"]
     )
 
@@ -997,7 +997,7 @@ def test_full_mvp_flow(client):
     assert users.status_code == 200
     manager = next(user for user in users.json() if user["email"] == "project.manager@utmn.ru")
     employee = next(user for user in users.json() if user["email"] == "employee@utmn.ru")
-    analyst = next(user for user in users.json() if user["email"] == "sd.manager@utmn.ru")
+    analyst = next(user for user in users.json() if user["email"] == "analyst@utmn.ru")
     employee_headers = auth_headers(client, "employee@utmn.ru")
 
     project_payload = {

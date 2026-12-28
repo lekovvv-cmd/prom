@@ -32,11 +32,13 @@ case "$COMMAND" in
       docker compose logs --tail 200 >&2
       exit 1
     fi
-    "$PROM_PYTHON" tools/postgres/ensure_generated_databases.py
-    for service in access-service projects-backend service-desk-backend platform-shell; do
+    if compgen -G "apps/*/platform/registration.json" >/dev/null; then
+      "$PROM_PYTHON" tools/postgres/ensure_generated_databases.py
+    fi
+    for service in access-service projects-backend platform-shell; do
       docker compose build "$service"
     done
-    for job in access-migrate projects-migrate service-desk-migrate access-seed projects-seed platform-bootstrap service-desk-seed; do
+    for job in access-migrate projects-migrate access-seed projects-seed; do
       docker compose --profile tooling run --rm --no-deps "$job"
     done
     for registration in apps/*/platform/registration.json; do
@@ -51,12 +53,12 @@ case "$COMMAND" in
       exit 1
     fi
     docker compose ps
-    printf '\nPROM:                 http://localhost:5173/\n'
-    printf 'Projects:             http://localhost:5173/projects\n'
-    printf 'Service Desk:         http://localhost:5173/service-desk\n'
-    printf 'Access API:           http://localhost:5173/api/access/v1/\n'
-    printf 'Projects API:         http://localhost:5173/api/projects/v1/\n'
-    printf 'Service Desk API:     http://localhost:5173/api/service-desk/v1/\n'
+    gateway=$(docker compose port platform-shell 80)
+    port=${gateway##*:}
+    printf '\nPROM:                 http://localhost:%s/\n' "$port"
+    printf 'Projects:             http://localhost:%s/projects\n' "$port"
+    printf 'Access API:           http://localhost:%s/api/access/v1/\n' "$port"
+    printf 'Projects API:         http://localhost:%s/api/projects/v1/\n' "$port"
     ;;
   down) docker compose down ;;
   restart) docker compose restart "$@" ;;
@@ -68,14 +70,14 @@ case "$COMMAND" in
     "$0" up
     ;;
   test)
+    docker compose --profile test run --rm access-tests
     docker compose --profile test run --rm projects-tests
-    docker compose --profile test run --rm service-desk-tests
     docker compose --profile test run --rm frontend-tests
     ;;
   test-unit) npm test ;;
   test-integration)
+    docker compose --profile test run --rm access-tests
     docker compose --profile test run --rm projects-tests
-    docker compose --profile test run --rm service-desk-tests
     ;;
   test-e2e) npm run test:e2e --workspace=@prom/platform-shell ;;
   generate-contracts) npm run generate:contracts ;;

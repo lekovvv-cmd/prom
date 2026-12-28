@@ -10,16 +10,6 @@ x-projects-environment: &projects-environment
   PROJECTS_ACCESS_TOKEN_AUDIENCE: projects
   PROJECTS_WORKER_METRICS_PORT: "9100"
 
-x-service-desk-environment: &service-desk-environment
-  SERVICE_DESK_ENV: ${PLATFORM_ENVIRONMENT:-development}
-  SERVICE_DESK_DEBUG: ${PLATFORM_DEBUG:-false}
-  SERVICE_DESK_DATABASE_URL: postgresql+psycopg://service_desk:${SERVICE_DESK_DB_PASSWORD:-service_desk}@postgres:5432/service_desk
-  SERVICE_DESK_STORAGE_DIR: /workspace/backend/storage/service-desk
-  SERVICE_DESK_ACCESS_JWKS_URL: http://access-service:8002/.well-known/jwks.json
-  SERVICE_DESK_ACCESS_TOKEN_ISSUER: ${ACCESS_TOKEN_ISSUER:-prom-access}
-  SERVICE_DESK_ACCESS_TOKEN_AUDIENCE: service-desk
-  SERVICE_DESK_WORKER_METRICS_PORT: "9100"
-
 services:
   postgres:
     image: postgres:17.6-alpine
@@ -29,7 +19,6 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_ADMIN_PASSWORD:-prom_local_admin}
       ACCESS_DB_PASSWORD: ${ACCESS_DB_PASSWORD:-prom_access}
       PROJECTS_DB_PASSWORD: ${PROJECTS_DB_PASSWORD:-project_showcase}
-      SERVICE_DESK_DB_PASSWORD: ${SERVICE_DESK_DB_PASSWORD:-service_desk}
     volumes:
       - postgres_data:/var/lib/postgresql/data
       - ./tools/postgres/init-databases.sh:/docker-entrypoint-initdb.d/10-databases.sh:ro
@@ -54,7 +43,7 @@ services:
       ACCESS_JWT_PRIVATE_KEY_FILE: ${ACCESS_JWT_PRIVATE_KEY_FILE:-}
       ACCESS_JWT_KEY_ID: ${ACCESS_JWT_KEY_ID:-local-ephemeral}
       ACCESS_TOKEN_ISSUER: ${ACCESS_TOKEN_ISSUER:-prom-access}
-      ACCESS_TOKEN_AUDIENCES: ${ACCESS_TOKEN_AUDIENCES:-projects,service-desk}
+      ACCESS_TOKEN_AUDIENCES: ${ACCESS_TOKEN_AUDIENCES:-projects}
     depends_on:
       postgres: { condition: service_healthy }
     restart: unless-stopped
@@ -87,47 +76,18 @@ services:
       start_period: 30s
     restart: unless-stopped
 
-  service-desk-backend:
-    image: prom-service-desk-backend:local
-    build: &service-desk-build
-      context: .
-      dockerfile: apps/service-desk/backend/Dockerfile
-    environment: *service-desk-environment
-    volumes: ["service_desk_storage:/workspace/backend/storage/service-desk"]
-    depends_on:
-      postgres: { condition: service_healthy }
-      access-service: { condition: service_healthy }
-    restart: unless-stopped
-
-  service-desk-worker:
-    image: prom-service-desk-backend:local
-    build: *service-desk-build
-    environment: *service-desk-environment
-    volumes: ["service_desk_storage:/workspace/backend/storage/service-desk"]
-    depends_on:
-      service-desk-backend: { condition: service_healthy }
-    command: ["python", "-m", "scripts.worker"]
-    healthcheck:
-      test: ["CMD", "python", "-m", "scripts.worker", "--health"]
-      interval: 20s
-      timeout: 15s
-      retries: 3
-      start_period: 30s
-    restart: unless-stopped
-
+  # Generated services
   platform-shell:
     build:
       context: .
       dockerfile: apps/platform-shell/Dockerfile
       args:
         VITE_API_BASE_URL: /api/projects/v1
-        VITE_SERVICE_DESK_API_BASE_URL: /api/service-desk/v1
         VITE_ACCESS_API_BASE_URL: /api/access/v1
-    ports: ["5173:80"]
+    ports: ["${PLATFORM_PORT:-5173}:80"]
     depends_on:
       access-service: { condition: service_healthy }
       projects-backend: { condition: service_healthy }
-      service-desk-backend: { condition: service_healthy }
     restart: unless-stopped
 
   access-migrate:
@@ -143,14 +103,6 @@ services:
     build: *projects-build
     profiles: ["tooling"]
     environment: *projects-environment
-    command: ["python", "-m", "alembic", "upgrade", "head"]
-    restart: "no"
-
-  service-desk-migrate:
-    image: prom-service-desk-backend:local
-    build: *service-desk-build
-    profiles: ["tooling"]
-    environment: *service-desk-environment
     command: ["python", "-m", "alembic", "upgrade", "head"]
     restart: "no"
 
@@ -170,33 +122,16 @@ services:
     command: ["python", "scripts/seed.py"]
     restart: "no"
 
-  platform-bootstrap:
-    image: prom-service-desk-backend:local
-    build: *service-desk-build
-    profiles: ["tooling"]
-    environment: *service-desk-environment
-    command: ["python", "scripts/bootstrap_identity.py"]
-    restart: "no"
-
-  service-desk-seed:
-    image: prom-service-desk-backend:local
-    build: *service-desk-build
-    profiles: ["tooling"]
-    environment: *service-desk-environment
-    command: ["python", "-m", "scripts.seed_if_empty"]
-    restart: "no"
+  access-tests:
+    profiles: ["test"]
+    build:
+      <<: *access-build
+      target: test
 
   projects-tests:
     profiles: ["test"]
     build:
       <<: *projects-build
-      target: test
-    command: ["python", "-m", "pytest", "-q"]
-
-  service-desk-tests:
-    profiles: ["test"]
-    build:
-      <<: *service-desk-build
       target: test
     command: ["python", "-m", "pytest", "-q"]
 
@@ -211,4 +146,3 @@ services:
 volumes:
   postgres_data:
   projects_storage:
-  service_desk_storage:
