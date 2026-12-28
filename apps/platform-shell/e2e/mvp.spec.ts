@@ -109,6 +109,9 @@ test("MVP flow: admin creates project, employee responds, admin updates status a
   await expect(page.getByText(projectTitle)).toBeVisible();
 
   await page.getByRole("link", { name: "Витрина" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Витрина проектов" }),
+  ).toBeVisible();
   await page.getByLabel("Поиск").fill(projectTitle);
   const projectLink = page.getByRole("link", {
     name: new RegExp(escapeRegExp(projectTitle)),

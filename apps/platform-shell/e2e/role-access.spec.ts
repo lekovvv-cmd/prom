@@ -49,6 +49,7 @@ for (const [width, height] of [
       ).toBeVisible();
       await expect(page.locator(".service-switcher")).toHaveCount(0);
       await page.getByLabel("Поиск").fill("Наставничество");
+      await expect(page.locator(".project-card")).toHaveCount(1);
       await expect(
         page
           .locator(".project-list")
