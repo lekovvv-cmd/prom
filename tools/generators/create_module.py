@@ -757,7 +757,15 @@ def _run_tools(change: ChangeSet, name: str, *, remove: bool) -> None:
     if remove:
         # npm otherwise retains the deleted workspace as an extraneous entry.
         data = json.loads(lock.read_text(encoding="utf-8"))
-        data["packages"].pop(f"apps/{name}/frontend", None)
+        target = f"apps/{name}/frontend"
+        packages = data["packages"]
+        for key, entry in list(packages.items()):
+            if (
+                key == target
+                or key.startswith(target + "/")
+                or (entry.get("link") and entry.get("resolved") == target)
+            ):
+                del packages[key]
         change.write(lock, json.dumps(data, indent=2, ensure_ascii=False) + "\n")
     else:
         for directory in ("contracts/openapi", "contracts/generated/src"):
