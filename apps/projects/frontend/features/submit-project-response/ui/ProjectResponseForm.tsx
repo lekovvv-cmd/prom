@@ -1,3 +1,5 @@
+import { RetryAttachments } from "../../../entities/attachment/ui/RetryAttachments";
+import { uploadProjectResponseAttachment } from "../../../entities/project-response/api/projectResponseApi";
 import { FileCheck2, Send } from "lucide-react";
 import { FormEvent, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
@@ -36,6 +38,9 @@ export function ProjectResponseForm({
   });
   const [files, setFiles] = useState<File[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const [partial, setPartial] = useState<{ id: string; files: File[] } | null>(
+    null,
+  );
   const [success, setSuccess] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -56,8 +61,12 @@ export function ProjectResponseForm({
         setProfile(nextProfile);
         setForm((current) => ({
           ...current,
-          full_name: nextProfile.full_name,
-          email: nextProfile.email,
+          full_name:
+            current.full_name === user.display_name
+              ? nextProfile.full_name
+              : current.full_name,
+          email:
+            current.email === user.email ? nextProfile.email : current.email,
         }));
       })
       .catch(() => {
@@ -100,7 +109,10 @@ export function ProjectResponseForm({
         <p className="muted">
           Отклик можно отправить только от авторизованного пользователя ТюмГУ.
         </p>
-        <Link className="button button-primary" to="/login">
+        <Link
+          className="button button-primary"
+          to={"/login?next=" + encodeURIComponent("/projects/" + projectId)}
+        >
           Войти
         </Link>
       </section>
@@ -131,7 +143,7 @@ export function ProjectResponseForm({
     try {
       setIsSubmitting(true);
       setError(null);
-      await submitProjectResponseWithFiles(
+      const { response, failed } = await submitProjectResponseWithFiles(
         projectId,
         {
           full_name: form.full_name.trim(),
@@ -141,13 +153,8 @@ export function ProjectResponseForm({
         },
         files,
       );
-      setForm({
-        ...initialState,
-        full_name: profile?.full_name ?? user?.display_name ?? "",
-        email: user?.email ?? initialState.email,
-      });
-      setFiles([]);
-      setSuccess(true);
+      if (failed.length) setPartial({ id: response.id, files: failed });
+      else setSuccess(true);
       onSubmitted();
     } catch (err) {
       setError(
@@ -158,6 +165,30 @@ export function ProjectResponseForm({
     }
   }
 
+  if (partial)
+    return (
+      <RetryAttachments
+        message="Отклик отправлен"
+        files={partial.files}
+        upload={(file) =>
+          uploadProjectResponseAttachment(projectId, partial.id, file)
+        }
+        onDone={() => {
+          setPartial(null);
+          setSuccess(true);
+        }}
+      />
+    );
+  if (success)
+    return (
+      <section id="response-form" className="form-panel" role="status">
+        <FileCheck2 size={22} />
+        <strong>Отклик отправлен</strong>
+        <Link className="table-link" to="/my/responses">
+          Перейти к моим откликам
+        </Link>
+      </section>
+    );
   const competencies = splitCompetencies(profile?.competencies ?? "");
   return (
     <form className="form-panel" id="response-form" onSubmit={handleSubmit}>
@@ -211,22 +242,6 @@ export function ProjectResponseForm({
         onChange={setFiles}
       />
       {error && <p className="form-error">{error}</p>}
-      {success && (
-        <div
-          className="form-success form-success-card"
-          role="status"
-          aria-live="polite"
-        >
-          <FileCheck2 size={22} />
-          <div>
-            <strong>Отклик отправлен</strong>
-            <span>
-              Заявка уже в очереди обработки. Администратор увидит её в панели
-              откликов.
-            </span>
-          </div>
-        </div>
-      )}
       <Button type="submit" disabled={isSubmitting}>
         <Send size={18} />
         {isSubmitting ? "Отправляем" : "Отправить отклик"}

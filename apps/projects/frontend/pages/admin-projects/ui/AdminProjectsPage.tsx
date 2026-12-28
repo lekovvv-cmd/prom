@@ -1,6 +1,8 @@
+import { Pagination } from "@prom/ui/Pagination";
+import { useProjectFilters } from "../../../features/filter-projects/model/useProjectFilters";
 import { Plus } from "lucide-react";
-import { useEffect, useState } from "react";
-import { useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 import {
   getAdminProject,
@@ -41,44 +43,50 @@ export function getAdminProjectListParams(
 
 export function AdminProjectsPage() {
   const queryClient = useQueryClient();
-  const [filters, setFilters] = useState<ProjectListParams>({
-    sort: "created_at_desc",
-    limit: 100,
+  const {
+    filters,
+    request,
+    setFilters,
+    archive,
+    setArchive,
+    resetList,
+    setPage,
+  } = useProjectFilters("admin");
+  const view = archive ? "archive" : "current";
+  const limit = request.limit ?? 50;
+  const active = getAdminProjectListParams(view, request);
+  const other = getAdminProjectListParams(archive ? "current" : "archive", {
+    ...request,
+    limit: 1,
+    offset: 0,
   });
-  const [view, setView] = useState<AdminProjectsView>("current");
-  const [projects, setProjects] = useState<Project[]>([]);
-  const [projectTotals, setProjectTotals] = useState({
-    current: 0,
-    archive: 0,
+  const list = useQuery({
+    queryKey: ["projects", "admin", active],
+    queryFn: ({ signal }) => getAdminProjects(active, signal),
+    staleTime: 0,
   });
+  const counter = useQuery({
+    queryKey: ["projects", "admin", other],
+    queryFn: ({ signal }) => getAdminProjects(other, signal),
+    staleTime: 0,
+  });
+  const currentTotal = archive ? counter.data?.total : list.data?.total;
+  const archivedTotal = archive ? list.data?.total : counter.data?.total;
+  const total = list.data?.total ?? 0;
+  const filtered = Boolean(
+    request.search ||
+    request.project_type ||
+    request.competency ||
+    (!archive && request.status),
+  );
   const [editingProject, setEditingProject] = useState<ProjectDetails | null>(
     null,
   );
   const [isCreateOpen, setIsCreateOpen] = useState(false);
-  const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-
-  async function loadProjects() {
-    try {
-      setIsLoading(true);
-      setError(null);
-      const [response, currentCounter, archiveCounter] = await Promise.all([
-        getAdminProjects(getAdminProjectListParams(view, filters)),
-        getAdminProjects(getAdminProjectListParams("current", filters)),
-        getAdminProjects(getAdminProjectListParams("archive", filters)),
-      ]);
-      setProjects(response.items);
-      setProjectTotals({
-        current: currentCounter.total,
-        archive: archiveCounter.total,
-      });
-    } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Не удалось загрузить проекты",
-      );
-    } finally {
-      setIsLoading(false);
-    }
+  function loadProjects() {
+    setError(null);
+    void queryClient.invalidateQueries({ queryKey: projectsQueryKeys.root });
   }
 
   async function openEdit(project: Project) {
@@ -91,10 +99,6 @@ export function AdminProjectsPage() {
       );
     }
   }
-
-  useEffect(() => {
-    void loadProjects();
-  }, [filters, view]);
 
   return (
     <>
@@ -111,36 +115,22 @@ export function AdminProjectsPage() {
         <div className="view-tabs" role="tablist" aria-label="Раздел проектов">
           <Button
             aria-selected={view === "current"}
-            onClick={() => setView("current")}
+            onClick={() => setArchive(false)}
             role="tab"
             type="button"
             variant={view === "current" ? "primary" : "secondary"}
           >
-            Текущие
+            Текущие <span>{currentTotal ?? "…"}</span>
           </Button>
           <Button
             aria-selected={view === "archive"}
-            onClick={() => setView("archive")}
+            onClick={() => setArchive(true)}
             role="tab"
             type="button"
             variant={view === "archive" ? "primary" : "secondary"}
           >
-            Архив
+            Архив <span>{archivedTotal ?? "…"}</span>
           </Button>
-        </div>
-        <div className="project-counter-strip" aria-label="Счётчики проектов">
-          <div>
-            <span>Текущие</span>
-            <strong>{projectTotals.current}</strong>
-          </div>
-          <div>
-            <span>Архив</span>
-            <strong>{projectTotals.archive}</strong>
-          </div>
-          <div>
-            <span>Всего</span>
-            <strong>{projectTotals.current + projectTotals.archive}</strong>
-          </div>
         </div>
         <ProjectFilters
           value={filters}
@@ -149,20 +139,42 @@ export function AdminProjectsPage() {
           hideStatus={view === "archive"}
         />
         {error && <p className="form-error">{error}</p>}
-        {isLoading ? (
+        {list.isError ? (
+          <div role="alert" className="empty-state">
+            <p>Не удалось загрузить проекты</p>
+            <Button variant="secondary" onClick={loadProjects}>
+              Повторить
+            </Button>
+          </div>
+        ) : list.isLoading ? (
           <Spinner />
         ) : (
           <AdminProjectsTable
-            projects={projects}
+            projects={list.data?.items ?? []}
             onEdit={openEdit}
             onArchived={loadProjects}
             isArchiveView={view === "archive"}
-            emptyTitle={view === "archive" ? "Архив пуст" : "Проектов пока нет"}
-            emptyText={
-              view === "archive"
-                ? "Архивированные проекты появятся здесь после нажатия кнопки «Архив»."
-                : "Создайте первый проект для витрины."
+            emptyTitle={
+              filtered
+                ? "Проекты не найдены"
+                : view === "archive"
+                  ? "Архив пуст"
+                  : "Проектов пока нет"
             }
+            emptyText={
+              filtered
+                ? "Измените запрос или сбросьте фильтры."
+                : view === "archive"
+                  ? "Архивированные проекты появятся здесь после нажатия кнопки «Архив»."
+                  : "Создайте первый проект для витрины."
+            }
+          />
+        )}
+        {(total > limit || request.offset !== 0) && (
+          <Pagination
+            page={1 + (request.offset ?? 0) / limit}
+            pageCount={Math.ceil(total / limit)}
+            onPageChange={setPage}
           />
         )}
       </PageLayout>
@@ -170,11 +182,10 @@ export function AdminProjectsPage() {
       {isCreateOpen && (
         <Modal title="Создать проект" onClose={() => setIsCreateOpen(false)}>
           <CreateProjectForm
+            onPartialSave={loadProjects}
             onCreated={() => {
               setIsCreateOpen(false);
-              void queryClient.invalidateQueries({
-                queryKey: projectsQueryKeys.root,
-              });
+              resetList();
               void loadProjects();
             }}
           />
@@ -187,6 +198,7 @@ export function AdminProjectsPage() {
           onClose={() => setEditingProject(null)}
         >
           <EditProjectForm
+            onPartialSave={loadProjects}
             project={editingProject}
             onSaved={() => {
               setEditingProject(null);

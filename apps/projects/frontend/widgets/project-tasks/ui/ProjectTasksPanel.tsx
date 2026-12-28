@@ -1,3 +1,4 @@
+import { uploadFiles } from "../../../entities/attachment/lib/uploadFiles";
 import { CalendarCheck, Plus } from "lucide-react";
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 
@@ -183,11 +184,15 @@ export function ProjectTasksPanel({
     try {
       setBusyTaskId(task.id);
       setError(null);
-      await Promise.all(
-        files.map((file) => uploadProjectTaskAttachment(task.id, file)),
+      const failed = await uploadFiles(files, (file) =>
+        uploadProjectTaskAttachment(task.id, file),
       );
-      setFilesByTask((current) => ({ ...current, [task.id]: [] }));
+      setFilesByTask((current) => ({ ...current, [task.id]: failed }));
       await loadTasks();
+      if (failed.length)
+        setError(
+          "Часть файлов не загружена. Повторите загрузку оставшихся файлов.",
+        );
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Не удалось прикрепить результат",
@@ -200,7 +205,9 @@ export function ProjectTasksPanel({
   return (
     <Card className="project-tasks-panel">
       <div className="section-heading">
-        <h3>Задачи</h3>
+        <h3 id="tasks" tabIndex={-1}>
+          Задачи
+        </h3>
       </div>
 
       {mode === "manage" && (

@@ -1,3 +1,5 @@
+import { useQueryClient } from "@tanstack/react-query";
+import { Spinner } from "@prom/ui/Spinner";
 import { FormEvent, useEffect, useState } from "react";
 
 import { useAuth } from "@prom/auth";
@@ -20,6 +22,8 @@ import { PageLayout } from "@prom/ui/PageLayout";
 import { Textarea } from "@prom/ui/Textarea";
 
 export function ProfilePage() {
+  const client = useQueryClient();
+  const [attempt, retry] = useState(0);
   const { isAdmin, user } = useAuth();
   const [profile, setProfile] = useState<ProjectUser | null>(null);
   const [form, setForm] = useState<ProjectUserProfilePayload>({
@@ -58,7 +62,7 @@ export function ProfilePage() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [attempt]);
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
@@ -79,6 +83,9 @@ export function ProfilePage() {
         about: form.about?.trim() || null,
       });
       setProfile(nextProfile);
+      void client.invalidateQueries({
+        queryKey: ["projects", "recommendations"],
+      });
       setMessage("Профиль сохранён");
     } catch (err) {
       setError(
@@ -93,67 +100,94 @@ export function ProfilePage() {
     <>
       <Header />
       <PageLayout title="Профиль">
-        <Card className="profile-card">
-          <form className="profile-form" onSubmit={handleSubmit}>
-            <div className="form-grid">
-              <Input
-                label="ФИО"
-                name="full_name"
-                value={form.full_name}
-                onChange={(event) =>
-                  setForm({ ...form, full_name: event.target.value })
-                }
-                required
-              />
-              <Input
-                label="Email"
-                name="email"
-                value={profile?.email ?? user?.email ?? ""}
-                disabled
-              />
+        {!profile ? (
+          error ? (
+            <div role="alert">
+              <p className="form-error">{error}</p>
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  setError(null);
+                  retry((n) => n + 1);
+                }}
+              >
+                Повторить
+              </Button>
             </div>
-            <div className="form-grid">
-              <Input
-                label="Подразделение"
-                name="department"
-                value={form.department ?? ""}
-                onChange={(event) =>
-                  setForm({ ...form, department: event.target.value })
-                }
-                placeholder="Например: ШПИУ"
+          ) : (
+            <Spinner />
+          )
+        ) : (
+          <Card className="profile-card">
+            <form
+              onChange={() => setMessage(null)}
+              className="profile-form"
+              onSubmit={handleSubmit}
+            >
+              <div className="form-grid">
+                <Input
+                  label="ФИО"
+                  name="full_name"
+                  value={form.full_name}
+                  onChange={(event) =>
+                    setForm({ ...form, full_name: event.target.value })
+                  }
+                  required
+                />
+                <Input
+                  label="Email"
+                  name="email"
+                  value={profile?.email ?? user?.email ?? ""}
+                  disabled
+                />
+              </div>
+              <div className="form-grid">
+                <Input
+                  label="Подразделение"
+                  name="department"
+                  value={form.department ?? ""}
+                  onChange={(event) =>
+                    setForm({ ...form, department: event.target.value })
+                  }
+                  placeholder="Например: ШПИУ"
+                />
+                <Input
+                  label="Должность"
+                  name="position"
+                  value={form.position ?? ""}
+                  onChange={(event) =>
+                    setForm({ ...form, position: event.target.value })
+                  }
+                  placeholder="Например: аналитик данных"
+                />
+              </div>
+              <CompetencyPicker
+                label="Мои компетенции"
+                value={form.competencies}
+                onChange={(competencies) => setForm({ ...form, competencies })}
               />
-              <Input
-                label="Должность"
-                name="position"
-                value={form.position ?? ""}
+              <Textarea
+                label="О себе"
+                name="about"
+                rows={4}
+                value={form.about ?? ""}
                 onChange={(event) =>
-                  setForm({ ...form, position: event.target.value })
+                  setForm({ ...form, about: event.target.value })
                 }
-                placeholder="Например: аналитик данных"
+                placeholder="Опыт, интересы, ограничения по участию в проектах"
               />
-            </div>
-            <CompetencyPicker
-              label="Мои компетенции"
-              value={form.competencies}
-              onChange={(competencies) => setForm({ ...form, competencies })}
-            />
-            <Textarea
-              label="О себе"
-              name="about"
-              rows={4}
-              value={form.about ?? ""}
-              onChange={(event) =>
-                setForm({ ...form, about: event.target.value })
-              }
-              placeholder="Опыт, интересы, ограничения по участию в проектах"
-            />
-            {error && <p className="form-error">{error}</p>}
-            {message && <p className="form-success">{message}</p>}
-            <Button type="submit" disabled={isSubmitting}>
-              {isSubmitting ? "Сохраняем" : "Сохранить профиль"}
-            </Button>
-          </form>
-        </Card>
+              {error && <p className="form-error">{error}</p>}
+              {message && (
+                <p role="status" className="form-success">
+                  {message}
+                </p>
+              )}
+              <Button type="submit" disabled={isSubmitting}>
+                {isSubmitting ? "Сохраняем" : "Сохранить профиль"}
+              </Button>
+            </form>
+          </Card>
+        )}
         {isAdmin ? <AdminReportControl /> : <HalfYearReportForm />}
       </PageLayout>
     </>

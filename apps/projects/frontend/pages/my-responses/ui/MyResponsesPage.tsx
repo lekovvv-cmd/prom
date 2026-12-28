@@ -1,47 +1,56 @@
-import { useEffect, useState } from "react";
-
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
+import { Pagination } from "@prom/ui/Pagination";
+import { Button } from "@prom/ui/Button";
 import { getMyResponses } from "../../../entities/project-response/api/projectResponseApi";
-import type { ProjectResponse } from "../../../entities/project-response/model/types";
+
 import { Header } from "@prom/layout";
 import { MyResponsesTable } from "../../../widgets/my-responses-table/ui/MyResponsesTable";
 import { PageLayout } from "@prom/ui/PageLayout";
 import { Spinner } from "@prom/ui/Spinner";
 
 export function MyResponsesPage() {
-  const [responses, setResponses] = useState<ProjectResponse[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  async function loadResponses() {
-    try {
-      setIsLoading(true);
-      setError(null);
-      const payload = await getMyResponses({ limit: 100 });
-      setResponses(payload.items);
-    } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Не удалось загрузить ваши отклики",
-      );
-    } finally {
-      setIsLoading(false);
-    }
+  const [page, setPage] = useState(1);
+  const limit = 50;
+  const client = useQueryClient();
+  const query = useQuery({
+    queryKey: ["my-responses", "list", page],
+    queryFn: () => getMyResponses({ limit, offset: (page - 1) * limit }),
+    staleTime: 0,
+  });
+  const total = query.data?.total ?? 0;
+  function refresh() {
+    void client.invalidateQueries({ queryKey: ["my-responses"] });
+    void client.invalidateQueries({ queryKey: ["projects"] });
   }
-
-  useEffect(() => {
-    void loadResponses();
-  }, []);
-
   return (
     <>
       <Header />
       <PageLayout title="Мои отклики">
-        {error && <p className="form-error">{error}</p>}
-        {isLoading ? (
+        {query.isLoading ? (
           <Spinner />
+        ) : query.isError ? (
+          <div role="alert">
+            <p>Не удалось загрузить отклики</p>
+            <Button variant="secondary" onClick={refresh}>
+              Повторить
+            </Button>
+          </div>
         ) : (
-          <MyResponsesTable responses={responses} onUpdated={loadResponses} />
+          <MyResponsesTable
+            responses={query.data?.items ?? []}
+            onUpdated={refresh}
+          />
+        )}
+        {(total > limit || page > 1) && (
+          <Pagination
+            page={page}
+            pageCount={Math.ceil(total / limit)}
+            onPageChange={(next) => {
+              setPage(next);
+              window.scrollTo(0, 0);
+            }}
+          />
         )}
       </PageLayout>
     </>

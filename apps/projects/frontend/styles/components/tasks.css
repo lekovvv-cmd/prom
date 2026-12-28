@@ -10,12 +10,6 @@
   background: var(--c-116);
 }
 
-.project-management-hero h2 {
-  margin-top: 12px;
-  font-size: clamp(28px, 3vw, 42px);
-  line-height: 1.05;
-}
-
 .project-management-hero p {
   max-width: 820px;
   margin-top: 10px;
@@ -249,4 +243,18 @@
 
 .report-form {
   @apply grid gap-3;
+}
+.section-links {
+  display: flex;
+  gap: 6px 16px;
+  flex-wrap: wrap;
+  color: var(--accent-dark);
+  font-size: 14px;
+  font-weight: 600;
+}
+.section-links a {
+  padding-block: 6px;
+}
+.section-links a:hover {
+  text-decoration: underline;
 }

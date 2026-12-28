@@ -1,6 +1,6 @@
+import { uploadFiles } from "../../../entities/attachment/lib/uploadFiles";
 import {
   createAdminProject,
-  getAdminProject,
   uploadAdminProjectAttachment,
 } from "../../../entities/project/api/projectApi";
 import type { ProjectMutationPayload } from "../../../entities/project/model/types";
@@ -10,8 +10,8 @@ export async function createProjectWithFiles(
   files: File[],
 ) {
   const project = await createAdminProject(payload);
-  await Promise.all(
-    files.map((file) => uploadAdminProjectAttachment(project.id, file)),
+  const failed = await uploadFiles(files, (file) =>
+    uploadAdminProjectAttachment(project.id, file),
   );
-  return getAdminProject(project.id);
+  return { project, failed };
 }

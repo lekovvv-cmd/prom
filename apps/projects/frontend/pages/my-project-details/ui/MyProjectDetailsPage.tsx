@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
+import { useLocation, useParams } from "react-router-dom";
 
 import { getMyProject } from "../../../entities/project/api/projectApi";
 import type { ProjectDetails as ProjectDetailsType } from "../../../entities/project/model/types";
@@ -12,6 +12,12 @@ import { Spinner } from "@prom/ui/Spinner";
 
 export function MyProjectDetailsPage() {
   const { projectId } = useParams();
+  const { state } = useLocation();
+  const listPath =
+    "/my/projects" +
+    (typeof state?.listSearch === "string" && state.listSearch.startsWith("?")
+      ? state.listSearch
+      : "");
   const [project, setProject] = useState<ProjectDetailsType | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -44,17 +50,20 @@ export function MyProjectDetailsPage() {
       <Header />
       <PageLayout
         title={project?.title ?? "Мой проект"}
-        backLink={{ to: "/my/projects", label: "К моим проектам" }}
+        backLink={{ to: listPath, label: "К моим проектам" }}
       >
         {error && <p className="form-error">{error}</p>}
         {isLoading && <Spinner />}
         {!isLoading && project && (
           <div className="my-project-workspace">
+            <a className="table-link" href="#tasks">
+              Перейти к задачам
+            </a>
             <ProjectDetails project={project} showResponseForm={false} />
             <ProjectTasksPanel project={project} mode="assigned" />
           </div>
         )}
-        {!isLoading && !project && !error && (
+        {!isLoading && !project && error && (
           <Button variant="secondary" onClick={() => void loadProject()}>
             Повторить
           </Button>

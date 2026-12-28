@@ -22,7 +22,7 @@ export function MyResponsesTable({
 
   return (
     <Table>
-      <table>
+      <table className="records-table">
         <thead>
           <tr>
             <th>Проект</th>
@@ -37,7 +37,7 @@ export function MyResponsesTable({
         <tbody>
           {responses.map((response) => (
             <tr key={response.id}>
-              <td>
+              <td data-label="Проект">
                 <Link
                   className="table-link"
                   to={`/projects/${response.project_id}`}
@@ -45,9 +45,12 @@ export function MyResponsesTable({
                   {response.project_title ?? "Проект"}
                 </Link>
               </td>
-              <td>{response.comment ?? "Без комментария"}</td>
-              <td>
+              <td data-label="Комментарий">
+                {response.comment ?? "Без комментария"}
+              </td>
+              <td data-label="Компетенции">
                 <div className="competency-inline">
+                  {!response.competencies && "—"}
                   {splitCompetencies(response.competencies).map(
                     (competency) => (
                       <span className="chip" key={competency}>
@@ -57,14 +60,18 @@ export function MyResponsesTable({
                   )}
                 </div>
               </td>
-              <td>
-                <AttachmentList attachments={response.attachments} />
+              <td data-label="Файлы">
+                {response.attachments.length > 0 ? (
+                  <AttachmentList attachments={response.attachments} />
+                ) : (
+                  "—"
+                )}
               </td>
-              <td>
+              <td data-label="Статус">
                 <ResponseStatusBadge status={response.status} />
               </td>
-              <td>{formatDateTime(response.created_at)}</td>
-              <td>
+              <td data-label="Дата">{formatDateTime(response.created_at)}</td>
+              <td data-label="Действие">
                 <WithdrawProjectResponseButton
                   responseId={response.id}
                   status={response.status}

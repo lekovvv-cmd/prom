@@ -1,0 +1,141 @@
+.records-table td {
+  overflow-wrap: anywhere;
+  vertical-align: middle;
+}
+.records-table td:first-child {
+  min-width: 150px;
+  font-weight: 600;
+}
+.records-table td:first-child > span {
+  font-weight: 400;
+}
+.records-table .table-actions {
+  min-width: 138px;
+}
+.records-table .table-actions .field {
+  min-width: 136px;
+}
+.records-table .button-danger {
+  background: var(--surface);
+  color: var(--danger);
+  border-color: var(--border);
+}
+.records-table .button-danger:hover {
+  background: var(--c-111);
+  border-color: var(--danger);
+}
+.records-table .chip {
+  padding-block: 3px;
+  white-space: normal;
+}
+.records-table td p {
+  margin: 0;
+}
+@media (max-width: 1100px) {
+  .table-wrap:has(> .records-table) {
+    box-shadow: none;
+    border: 0;
+    background: transparent;
+    overflow: visible;
+  }
+  .records-table,
+  .records-table tbody {
+    display: block;
+    width: 100%;
+    min-width: 0;
+  }
+  .records-table thead {
+    @apply sr-only;
+  }
+  .records-table tbody {
+    display: grid;
+    gap: 14px;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .records-table tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+  }
+  .records-table td {
+    display: block;
+    min-width: 0;
+    border-bottom: 0;
+    padding: 0;
+    line-height: 1.45;
+  }
+  .records-table td:first-child {
+    font-size: 17px;
+    line-height: 1.28;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border);
+  }
+  .records-table td:not(:first-child)::before {
+    content: attr(data-label);
+    display: block;
+    font-size: 12px;
+    color: var(--muted);
+    font-weight: 550;
+    margin-bottom: 3px;
+  }
+  .records-table td[data-label="Действия"],
+  .records-table td[data-label="Действие"] {
+    order: 3;
+    border-top: 1px solid var(--border);
+    padding-top: 12px;
+  }
+  .records-table
+    td:is([data-label="Действия"], [data-label="Действие"])::before {
+    display: none;
+  }
+  .records-table .table-actions {
+    gap: 7px;
+    min-width: 0;
+  }
+  .records-table .table-actions > :is(.button, .field) {
+    width: auto;
+    flex: 1 1 auto;
+  }
+  .records-table .button {
+    min-height: 42px;
+  }
+  .records-table .badge {
+    margin: 0;
+  }
+  .records-table td[data-label="Статус"] {
+    grid-row: 2;
+  }
+  .records-table
+    td:is(
+      [data-label="Статус"],
+      [data-label="Приоритет"],
+      [data-label="Отклики"],
+      [data-label="Дата"],
+      [data-label="Создан"],
+      [data-label="Файлы"]
+    ) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+}
+@media (min-width: 740px) and (max-width: 1100px) {
+  .records-table tbody {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+}
+.records-table td:empty {
+  display: none;
+}
+@media (min-width: 1101px) {
+  .records-table td:empty {
+    display: table-cell;
+  }
+}

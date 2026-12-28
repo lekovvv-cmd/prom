@@ -1,4 +1,7 @@
-import { useEffect, useId, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { useDelayedSearch } from "../../../api/useDelayedSearch";
+import { SlidersHorizontal, RotateCcw } from "lucide-react";
+import { useId, useState } from "react";
 
 import { getCompetencies } from "../../../entities/competency/api/competencyApi";
 import {
@@ -43,7 +46,11 @@ export function ProjectFilters({
     splitCompetencies(value.competency).length +
     Number(Boolean(value.sort && value.sort !== "created_at_desc"));
   const [competencySearch, setCompetencySearch] = useState("");
-  const [competencies, setCompetencies] = useState<Competency[]>([]);
+  const query = useDelayedSearch(competencySearch);
+  const { data: competencies = [] } = useQuery({
+    queryKey: ["competencies", query],
+    queryFn: () => getCompetencies(query),
+  });
   const selectedCompetencies = splitCompetencies(value.competency);
   const visibleCompetencies = getVisibleCompetencySuggestions(
     competencies,
@@ -69,23 +76,10 @@ export function ProjectFilters({
     );
   }
 
-  useEffect(() => {
-    let ignore = false;
-    async function load() {
-      const response = await getCompetencies(competencySearch);
-      if (!ignore) {
-        setCompetencies(response);
-      }
-    }
-    void load();
-    return () => {
-      ignore = true;
-    };
-  }, [competencySearch]);
-
   return (
-    <div className="filters">
+    <div className="filters project-filters">
       <Input
+        type="search"
         label="Поиск"
         name="search"
         value={value.search ?? ""}
@@ -99,9 +93,22 @@ export function ProjectFilters({
         aria-controls={filtersId}
         onClick={() => setFiltersOpen((open) => !open)}
       >
+        <SlidersHorizontal size={16} aria-hidden="true" />
         {filtersOpen ? "Скрыть фильтры" : "Фильтры и сортировка"}
         {activeFilters > 0 ? ` · ${activeFilters}` : ""}
       </button>
+      {(activeFilters > 0 || value.search || competencySearch) && (
+        <button
+          type="button"
+          className="filters-reset"
+          onClick={() => {
+            setCompetencySearch("");
+            onChange({ limit: value.limit, sort: "created_at_desc" });
+          }}
+        >
+          <RotateCcw size={14} aria-hidden="true" /> Сбросить всё
+        </button>
+      )}
       <div
         id={filtersId}
         className={`project-filter-options${filtersOpen ? " is-open" : ""}`}
@@ -121,9 +128,7 @@ export function ProjectFilters({
               })
             }
           >
-            <option value="" disabled hidden>
-              Статус не выбран
-            </option>
+            <option value="">Все статусы</option>
             {includeDraft && <option value="draft">Черновик</option>}
             <option value="active">Активен</option>
             <option value="paused">Пауза</option>
@@ -146,9 +151,7 @@ export function ProjectFilters({
             })
           }
         >
-          <option value="" disabled hidden>
-            Тип не выбран
-          </option>
+          <option value="">Все типы</option>
           <option value="strategic">Стратегический</option>
         </Select>
         <Select
@@ -180,6 +183,11 @@ export function ProjectFilters({
             role="group"
             aria-label="Фильтр по компетенциям"
           >
+            {query === competencySearch &&
+              query &&
+              visibleCompetencies.length === 0 && (
+                <span className="muted">Нет подходящих компетенций</span>
+              )}
             {selectedCompetencies.length > 0 && (
               <button
                 type="button"

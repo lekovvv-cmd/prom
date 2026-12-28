@@ -131,12 +131,14 @@ export function ProjectFormFields({
 
   return (
     <>
+      <h3>О проекте</h3>
       <div className="form-grid">
         <Input
           label="Название"
           name="title"
           value={form.title}
           onChange={(event) => setForm({ ...form, title: event.target.value })}
+          minLength={3}
           required
         />
         <Input
@@ -146,6 +148,7 @@ export function ProjectFormFields({
           onChange={(event) =>
             setForm({ ...form, short_description: event.target.value })
           }
+          minLength={3}
           required
         />
       </div>
@@ -157,6 +160,7 @@ export function ProjectFormFields({
         onChange={(event) =>
           setForm({ ...form, description: event.target.value })
         }
+        minLength={3}
         required
       />
       <Textarea
@@ -165,6 +169,7 @@ export function ProjectFormFields({
         rows={3}
         value={form.goal}
         onChange={(event) => setForm({ ...form, goal: event.target.value })}
+        minLength={3}
         required
       />
       <Textarea
@@ -176,6 +181,7 @@ export function ProjectFormFields({
           setForm({ ...form, expected_result: event.target.value })
         }
       />
+      <h3>Параметры и сроки</h3>
       <div className="form-grid four">
         <Select
           label="Тип"
@@ -276,6 +282,7 @@ export function ProjectFormFields({
           }
         />
       </div>
+      <h3>Команда и задачи</h3>
       <CompetencyBlocksEditor
         label="Направления работы и компетенции"
         value={form.competency_blocks ?? [createEmptyCompetencyBlock()]}

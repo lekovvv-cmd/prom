@@ -1,3 +1,5 @@
+import { RetryAttachments } from "../../../entities/attachment/ui/RetryAttachments";
+import { uploadAdminProjectAttachment } from "../../../entities/project/api/projectApi";
 import { FormEvent, useEffect, useState } from "react";
 
 import type {
@@ -45,13 +47,19 @@ function projectToForm(project: ProjectDetails): ProjectMutationPayload {
 export function EditProjectForm({
   project,
   onSaved,
+  onPartialSave,
 }: {
   project: ProjectDetails;
+  onPartialSave: () => void;
   onSaved: (project: ProjectDetails) => void;
 }) {
   const [form, setForm] = useState<ProjectMutationPayload>(
     projectToForm(project),
   );
+  const [partial, setPartial] = useState<{
+    project: ProjectDetails;
+    failed: File[];
+  } | null>(null);
   const [files, setFiles] = useState<File[]>([]);
   const [responsibleUsers, setResponsibleUsers] = useState<ProjectUser[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -98,13 +106,15 @@ export function EditProjectForm({
     try {
       setIsSubmitting(true);
       setError(null);
-      const updatedProject = await editProjectWithFiles(
+      const result = await editProjectWithFiles(
         project.id,
         normalizeProjectPayload(form),
         files,
       );
-      setFiles([]);
-      onSaved(updatedProject);
+      if (result.failed.length) {
+        setPartial(result);
+        onPartialSave();
+      } else onSaved(result.project);
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Не удалось сохранить проект",
@@ -114,6 +124,17 @@ export function EditProjectForm({
     }
   }
 
+  if (partial)
+    return (
+      <RetryAttachments
+        message="Проект сохранён"
+        files={partial.failed}
+        upload={(file) =>
+          uploadAdminProjectAttachment(partial.project.id, file)
+        }
+        onDone={() => onSaved(partial.project)}
+      />
+    );
   return (
     <form className="form-panel" onSubmit={handleSubmit}>
       <ProjectFormFields
@@ -127,7 +148,11 @@ export function EditProjectForm({
         label="Добавить файлы к проекту"
         onChange={setFiles}
       />
-      {error && <p className="form-error">{error}</p>}
+      {error && (
+        <p role="alert" className="form-error">
+          {error}
+        </p>
+      )}
       <Button type="submit" disabled={isSubmitting}>
         {isSubmitting ? "Сохраняем" : "Сохранить"}
       </Button>

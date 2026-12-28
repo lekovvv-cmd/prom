@@ -1,4 +1,6 @@
-import { useEffect, useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { useDelayedSearch } from "../../../api/useDelayedSearch";
+import { useMemo, useState } from "react";
 
 import { splitCompetencies } from "../../../entities/competency/lib/competencies";
 import {
@@ -27,8 +29,16 @@ export function ProjectCandidatesPanel({ project, onMemberAdded }: Props) {
     sort: "match_desc",
     limit: 100,
   });
-  const [candidates, setCandidates] = useState<ProjectCandidate[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const request = {
+    ...filters,
+    search: useDelayedSearch(filters.search ?? ""),
+  };
+  const query = useQuery({
+    queryKey: ["projects", "candidates", project.id, request],
+    queryFn: ({ signal }) =>
+      getAdminProjectCandidates(project.id, request, signal),
+  });
+  const candidates = query.data?.items ?? [];
   const [processingUserId, setProcessingUserId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -42,25 +52,6 @@ export function ProjectCandidatesPanel({ project, onMemberAdded }: Props) {
     [project.competency_blocks],
   );
 
-  async function loadCandidates() {
-    try {
-      setIsLoading(true);
-      setError(null);
-      const payload = await getAdminProjectCandidates(project.id, filters);
-      setCandidates(payload.items);
-    } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Не удалось загрузить кандидатов",
-      );
-    } finally {
-      setIsLoading(false);
-    }
-  }
-
-  useEffect(() => {
-    void loadCandidates();
-  }, [project.id, filters]);
-
   function updateFilter(nextFilters: Partial<ProjectCandidateParams>) {
     setFilters((current) => ({ ...current, ...nextFilters, offset: 0 }));
   }
@@ -70,7 +61,7 @@ export function ProjectCandidatesPanel({ project, onMemberAdded }: Props) {
       setProcessingUserId(userId);
       setError(null);
       await addAdminProjectMember(project.id, userId);
-      await loadCandidates();
+      void query.refetch();
       onMemberAdded();
     } catch (err) {
       setError(
@@ -87,12 +78,14 @@ export function ProjectCandidatesPanel({ project, onMemberAdded }: Props) {
     <Card className="project-candidates-section">
       <div className="section-heading">
         <div>
-          <h3>Подбор сотрудников</h3>
+          <h3 id="candidates" tabIndex={-1}>
+            Подбор сотрудников
+          </h3>
           <p className="muted">
             Поиск по профилям, компетенциям и направлениям работы проекта.
           </p>
         </div>
-        <span>{candidates.length} кандидатов</span>
+        <span>Найдено {query.data?.total ?? 0}</span>
       </div>
 
       <div className="candidate-filters">
@@ -158,7 +151,11 @@ export function ProjectCandidatesPanel({ project, onMemberAdded }: Props) {
       </div>
 
       {error && <p className="form-error">{error}</p>}
-      {isLoading ? (
+      {query.isError ? (
+        <Button variant="secondary" onClick={() => void query.refetch()}>
+          Повторить поиск
+        </Button>
+      ) : query.isLoading ? (
         <Spinner />
       ) : candidates.length === 0 ? (
         <EmptyState

@@ -1,5 +1,6 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { Edit3, FolderKanban } from "lucide-react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useLocation, useParams } from "react-router-dom";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { AttachmentList } from "../../../entities/attachment/ui/AttachmentList";
@@ -20,7 +21,7 @@ import { AdminResponsesTable } from "../../../widgets/admin-responses-table/ui/A
 import { Header } from "@prom/layout";
 import { ProjectCandidatesPanel } from "../../../widgets/project-candidates/ui/ProjectCandidatesPanel";
 import { ProjectTasksPanel } from "../../../widgets/project-tasks/ui/ProjectTasksPanel";
-import { formatDate, formatDateTime } from "@prom/utils/date";
+import { formatPeriod, formatDateTime } from "@prom/utils/date";
 import { Button } from "@prom/ui/Button";
 import { Card } from "@prom/ui/Card";
 import { EmptyState } from "@prom/ui/EmptyState";
@@ -57,42 +58,56 @@ export function getProjectManagementMetrics(
 
 export function AdminProjectManagePage() {
   const { projectId } = useParams();
+  const { state } = useLocation();
+  const listPath =
+    "/admin/projects" +
+    (typeof state?.listSearch === "string" && state.listSearch.startsWith("?")
+      ? state.listSearch
+      : "");
   const navigate = useNavigate();
+  const client = useQueryClient();
   const [project, setProject] = useState<ProjectDetails | null>(null);
   const [responses, setResponses] = useState<ProjectResponse[]>([]);
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const loadProject = useCallback(async () => {
-    if (!projectId) {
-      setError("Проект не найден");
-      setIsLoading(false);
-      return;
-    }
+  const loadProject = useCallback(
+    async (initial = false) => {
+      void client.invalidateQueries({
+        queryKey: ["projects"],
+        refetchType: "none",
+      });
+      if (!projectId) {
+        setError("Проект не найден");
+        setIsLoading(false);
+        return;
+      }
 
-    try {
-      setIsLoading(true);
-      setError(null);
-      const [projectDetails, projectResponses] = await Promise.all([
-        getAdminProject(projectId),
-        getAdminProjectResponses(projectId, { limit: 100 }),
-      ]);
-      setProject(projectDetails);
-      setResponses(projectResponses.items);
-    } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Не удалось загрузить проект",
-      );
-      setProject(null);
-      setResponses([]);
-    } finally {
-      setIsLoading(false);
-    }
-  }, [projectId]);
+      try {
+        if (initial) setIsLoading(true);
+        setError(null);
+        const [projectDetails, projectResponses] = await Promise.all([
+          getAdminProject(projectId),
+          getAdminProjectResponses(projectId, { limit: 100 }),
+        ]);
+        setProject(projectDetails);
+        setResponses(projectResponses.items);
+      } catch (err) {
+        setError(
+          err instanceof Error ? err.message : "Не удалось загрузить проект",
+        );
+        setProject(null);
+        setResponses([]);
+      } finally {
+        setIsLoading(false);
+      }
+    },
+    [projectId, client],
+  );
 
   useEffect(() => {
-    void loadProject();
+    void loadProject(true);
   }, [loadProject]);
 
   const competencyBlocks = useMemo(
@@ -126,7 +141,7 @@ export function AdminProjectManagePage() {
       <Header />
       <PageLayout
         title={title}
-        backLink={{ to: "/admin/projects", label: "К управлению проектами" }}
+        backLink={{ to: listPath, label: "К управлению проектами" }}
       >
         {error && <p className="form-error">{error}</p>}
         {isLoading ? (
@@ -147,7 +162,6 @@ export function AdminProjectManagePage() {
                   <ProjectStatusBadge status={project.status} />
                   <ProjectPriorityBadge priority={project.priority} />
                 </div>
-                <h2>{project.title}</h2>
                 <p>{project.short_description}</p>
               </div>
               <div className="management-toolbar">
@@ -163,7 +177,7 @@ export function AdminProjectManagePage() {
                     />
                     <DeleteArchivedProjectButton
                       projectId={project.id}
-                      onDeleted={() => navigate("/admin/projects")}
+                      onDeleted={() => navigate(listPath)}
                     />
                   </>
                 ) : (
@@ -175,6 +189,12 @@ export function AdminProjectManagePage() {
               </div>
             </section>
 
+            <nav className="section-links" aria-label="Разделы проекта">
+              <a href="#tasks">Задачи</a>
+              <a href="#candidates">Подбор сотрудников</a>
+              <a href="#responses">Отклики</a>
+              <a href="#team">Рабочая группа</a>
+            </nav>
             {metrics && (
               <section
                 className="project-management-metrics"
@@ -264,7 +284,9 @@ export function AdminProjectManagePage() {
                 <Card className="project-responses-section">
                   <div className="section-heading">
                     <div>
-                      <h3>Отклики по проекту</h3>
+                      <h3 id="responses" tabIndex={-1}>
+                        Отклики по проекту
+                      </h3>
                     </div>
                     <span>
                       {responses.length} из {project.responses_count}
@@ -296,10 +318,7 @@ export function AdminProjectManagePage() {
                     <div>
                       <dt>Сроки</dt>
                       <dd>
-                        {formatDate(project.start_date)}
-                        {project.end_date
-                          ? ` - ${formatDate(project.end_date)}`
-                          : ""}
+                        {formatPeriod(project.start_date, project.end_date)}
                       </dd>
                     </div>
                     <div>
@@ -314,7 +333,9 @@ export function AdminProjectManagePage() {
                 </Card>
 
                 <Card>
-                  <h3>Рабочая группа</h3>
+                  <h3 id="team" tabIndex={-1}>
+                    Рабочая группа
+                  </h3>
                   {workingGroup.length === 0 ? (
                     <p className="muted">Пока не указана.</p>
                   ) : (
@@ -354,6 +375,7 @@ export function AdminProjectManagePage() {
           onClose={() => setIsEditOpen(false)}
         >
           <EditProjectForm
+            onPartialSave={() => void loadProject()}
             project={project}
             onSaved={() => {
               setIsEditOpen(false);

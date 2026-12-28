@@ -43,9 +43,13 @@ export function getProjectRecommendations(limit = 5, signal?: AbortSignal) {
   );
 }
 
-export function getAdminProjects(params?: ProjectListParams) {
+export function getAdminProjects(
+  params?: ProjectListParams,
+  signal?: AbortSignal,
+) {
   return apiClient.request<Paginated<Project>>(
     `/admin/projects${toQuery(params)}`,
+    { signal },
   );
 }
 
@@ -108,9 +112,11 @@ export function restoreArchivedAdminProject(projectId: string) {
 export function getAdminProjectCandidates(
   projectId: string,
   params?: ProjectCandidateParams,
+  signal?: AbortSignal,
 ) {
   return apiClient.request<Paginated<ProjectCandidate>>(
     `/admin/projects/${projectId}/candidates${toQuery(params)}`,
+    { signal },
   );
 }
 

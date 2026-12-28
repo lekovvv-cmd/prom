@@ -1,4 +1,9 @@
-import { useState } from "react";
+import {
+  useProjectFilters,
+  projectCountLabel,
+} from "../../../features/filter-projects/model/useProjectFilters";
+import { Pagination } from "@prom/ui/Pagination";
+import { Button } from "@prom/ui/Button";
 import { useQuery } from "@tanstack/react-query";
 
 import { getMyProjects } from "../../../entities/project/api/projectApi";
@@ -16,13 +21,11 @@ import { Select } from "@prom/ui/Select";
 import { Spinner } from "@prom/ui/Spinner";
 
 export function MyProjectsPage() {
-  const [filters, setFilters] = useState<ProjectListParams>({
-    limit: 100,
-    sort: "created_at_desc",
-  });
+  const { filters, request, setFilters, setPage } = useProjectFilters("mine");
+  const limit = request.limit ?? 50;
   const projectsQuery = useQuery({
-    queryKey: projectsQueryKeys.myList(filters),
-    queryFn: ({ signal }) => getMyProjects(filters, signal),
+    queryKey: projectsQueryKeys.myList(request),
+    queryFn: ({ signal }) => getMyProjects(request, signal),
   });
   const projects = projectsQuery.data?.items ?? [];
   const total = projectsQuery.data?.total ?? 0;
@@ -30,7 +33,7 @@ export function MyProjectsPage() {
     projectsQuery.error instanceof Error ? projectsQuery.error.message : null;
 
   function updateFilter(nextFilters: Partial<ProjectListParams>) {
-    setFilters((current) => ({ ...current, ...nextFilters, offset: 0 }));
+    setFilters({ ...filters, ...nextFilters });
   }
 
   return (
@@ -41,6 +44,7 @@ export function MyProjectsPage() {
           <Input
             label="Поиск"
             name="search"
+            type="search"
             value={filters.search ?? ""}
             onChange={(event) => updateFilter({ search: event.target.value })}
             placeholder="Название проекта"
@@ -56,9 +60,7 @@ export function MyProjectsPage() {
               updateFilter({ status: event.target.value as ProjectStatus | "" })
             }
           >
-            <option value="" disabled hidden>
-              Все статусы
-            </option>
+            <option value="">Все статусы</option>
             <option value="active">Активен</option>
             <option value="paused">Пауза</option>
             <option value="completed">Завершён</option>
@@ -80,17 +82,32 @@ export function MyProjectsPage() {
             <option value="priority_asc">Низкий приоритет</option>
           </Select>
         </div>
-        {error && <p className="form-error">{error}</p>}
-        {projectsQuery.isLoading ? (
+        {error ? (
+          <div role="alert">
+            <p className="form-error">{error}</p>
+            <Button
+              variant="secondary"
+              onClick={() => void projectsQuery.refetch()}
+            >
+              Повторить
+            </Button>
+          </div>
+        ) : projectsQuery.isLoading ? (
           <Spinner />
         ) : projects.length === 0 ? (
-          <EmptyState title="Проектов пока нет" />
+          <EmptyState
+            title={
+              filters.search || filters.status
+                ? "Проекты не найдены"
+                : "Проектов пока нет"
+            }
+          />
         ) : (
           <section className="project-stream my-projects-stream">
             <div className="stream-toolbar">
               <div>
                 <strong>{total}</strong>
-                <span>проектов</span>
+                <span>{projectCountLabel(total)}</span>
               </div>
             </div>
             <div className="project-list">
@@ -103,6 +120,13 @@ export function MyProjectsPage() {
               ))}
             </div>
           </section>
+        )}
+        {(total > limit || request.offset !== 0) && (
+          <Pagination
+            page={1 + (request.offset ?? 0) / limit}
+            pageCount={Math.ceil(total / limit)}
+            onPageChange={setPage}
+          />
         )}
       </PageLayout>
     </>

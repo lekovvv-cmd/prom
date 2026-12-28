@@ -15,16 +15,6 @@ export function canWithdrawResponse(status: ProjectResponseStatus) {
   return withdrawableStatuses.includes(status);
 }
 
-function getWithdrawButtonLabel(status: ProjectResponseStatus) {
-  if (status === "cancelled") {
-    return "Отозван";
-  }
-  if (status === "accepted" || status === "rejected") {
-    return "Решение принято";
-  }
-  return "Отозвать";
-}
-
 export function WithdrawProjectResponseButton({
   responseId,
   status,
@@ -34,9 +24,11 @@ export function WithdrawProjectResponseButton({
   status: ProjectResponseStatus;
   onWithdrawn: () => void;
 }) {
+  const [error, setError] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const canWithdraw = canWithdrawResponse(status);
 
+  if (!canWithdraw) return null;
   async function handleWithdraw() {
     const confirmed = window.confirm(
       "Отозвать отклик? После этого можно будет отправить новую заявку на проект.",
@@ -44,23 +36,33 @@ export function WithdrawProjectResponseButton({
     if (!confirmed) {
       return;
     }
+    setError(false);
     setIsSubmitting(true);
     try {
       await withdrawProjectResponse(responseId);
       onWithdrawn();
+    } catch {
+      setError(true);
     } finally {
       setIsSubmitting(false);
     }
   }
 
   return (
-    <Button
-      variant="secondary"
-      onClick={handleWithdraw}
-      disabled={!canWithdraw || isSubmitting}
-    >
-      <X size={16} />
-      {getWithdrawButtonLabel(status)}
-    </Button>
+    <>
+      <Button
+        variant="secondary"
+        onClick={handleWithdraw}
+        disabled={isSubmitting}
+      >
+        <X size={16} />
+        Отозвать
+      </Button>
+      {error && (
+        <span role="alert" className="form-error">
+          Не удалось отозвать отклик. Повторите попытку.
+        </span>
+      )}
+    </>
   );
 }

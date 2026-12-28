@@ -1,3 +1,5 @@
+import { RetryAttachments } from "../../../entities/attachment/ui/RetryAttachments";
+import { uploadAdminProjectAttachment } from "../../../entities/project/api/projectApi";
 import { FormEvent, useEffect, useState } from "react";
 
 import type {
@@ -18,10 +20,16 @@ import { createProjectWithFiles } from "../api/createProject";
 
 export function CreateProjectForm({
   onCreated,
+  onPartialSave,
 }: {
+  onPartialSave: () => void;
   onCreated: (project: ProjectDetails) => void;
 }) {
   const [form, setForm] = useState<ProjectMutationPayload>(emptyProjectForm);
+  const [partial, setPartial] = useState<{
+    project: ProjectDetails;
+    failed: File[];
+  } | null>(null);
   const [files, setFiles] = useState<File[]>([]);
   const [responsibleUsers, setResponsibleUsers] = useState<ProjectUser[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -68,13 +76,14 @@ export function CreateProjectForm({
     try {
       setIsSubmitting(true);
       setError(null);
-      const project = await createProjectWithFiles(
+      const result = await createProjectWithFiles(
         normalizeProjectPayload(form),
         files,
       );
-      setForm(emptyProjectForm);
-      setFiles([]);
-      onCreated(project);
+      if (result.failed.length) {
+        setPartial(result);
+        onPartialSave();
+      } else onCreated(result.project);
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Не удалось создать проект",
@@ -84,6 +93,17 @@ export function CreateProjectForm({
     }
   }
 
+  if (partial)
+    return (
+      <RetryAttachments
+        message="Проект сохранён"
+        files={partial.failed}
+        upload={(file) =>
+          uploadAdminProjectAttachment(partial.project.id, file)
+        }
+        onDone={() => onCreated(partial.project)}
+      />
+    );
   return (
     <form className="form-panel" onSubmit={handleSubmit}>
       <ProjectFormFields
@@ -97,7 +117,11 @@ export function CreateProjectForm({
         label="Прикрепить файлы к проекту"
         onChange={setFiles}
       />
-      {error && <p className="form-error">{error}</p>}
+      {error && (
+        <p role="alert" className="form-error">
+          {error}
+        </p>
+      )}
       <Button type="submit" disabled={isSubmitting}>
         {isSubmitting ? "Создаём" : "Создать проект"}
       </Button>

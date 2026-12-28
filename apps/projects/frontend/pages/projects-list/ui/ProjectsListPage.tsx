@@ -1,12 +1,15 @@
-import { useMemo, useState } from "react";
-import { Link } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
+import {
+  useProjectFilters,
+  projectCountLabel,
+} from "../../../features/filter-projects/model/useProjectFilters";
+import { Pagination } from "@prom/ui/Pagination";
+import { Button } from "@prom/ui/Button";
+import { useMemo } from "react";
+import { Link, useLocation } from "react-router-dom";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 
 import { useAuth } from "@prom/auth";
-import type {
-  ProjectListParams,
-  ProjectRecommendation,
-} from "../../../entities/project/model/types";
+import type { ProjectRecommendation } from "../../../entities/project/model/types";
 import {
   getProjectRecommendations,
   getProjects,
@@ -19,29 +22,23 @@ import { PageLayout } from "@prom/ui/PageLayout";
 import { Spinner } from "@prom/ui/Spinner";
 
 export function ProjectsListPage() {
-  const { isAdmin, isAuthenticated } = useAuth();
-  const [filters, setFilters] = useState<ProjectListParams>({
-    sort: "created_at_desc",
-    limit: 50,
-  });
-  const canLoadRecommendations = Boolean(isAuthenticated && !isAdmin);
+  const { user, isAdmin, isAuthenticated } = useAuth();
+  const { filters, request, setFilters, setPage } = useProjectFilters();
   const projectsQuery = useQuery({
-    queryKey: projectsQueryKeys.showcase(filters, canLoadRecommendations),
-    queryFn: async ({ signal }) => {
-      const [response, recommendations] = await Promise.all([
-        getProjects(filters, signal),
-        canLoadRecommendations
-          ? getProjectRecommendations(5, signal)
-          : Promise.resolve([]),
-      ]);
-      return { response, recommendations };
-    },
+    queryKey: projectsQueryKeys.list(request),
+    queryFn: ({ signal }) => getProjects(request, signal),
+    placeholderData: keepPreviousData,
   });
-  const projects = projectsQuery.data?.response.items ?? [];
-  const recommendations = projectsQuery.data?.recommendations ?? [];
-  const total = projectsQuery.data?.response.total ?? 0;
-  const error =
-    projectsQuery.error instanceof Error ? projectsQuery.error.message : null;
+  const recommendationQuery = useQuery({
+    queryKey: ["projects", "recommendations", user?.id],
+    queryFn: ({ signal }) => getProjectRecommendations(5, signal),
+    enabled: isAuthenticated && !isAdmin,
+  });
+  const projects = projectsQuery.data?.items ?? [];
+  const recommendations = recommendationQuery.data ?? [];
+  const total = projectsQuery.data?.total ?? 0;
+  const error = projectsQuery.error;
+  const limit = request.limit ?? 50;
 
   const visibleRecommendations = useMemo(() => {
     const projectIds = new Set(projects.map((project) => project.id));
@@ -58,22 +55,41 @@ export function ProjectsListPage() {
           </aside>
 
           <section className="project-stream" aria-label="Список проектов">
-            <div className="stream-toolbar">
-              <div>
-                <strong>{total}</strong>
-                <span>проектов в витрине</span>
+            {projectsQuery.data && (
+              <div className="stream-toolbar" role="status">
+                <div>
+                  <strong>{total}</strong>
+                  <span>{projectCountLabel(total)}</span>
+                </div>
+                {projectsQuery.isPlaceholderData && <span>Обновляем…</span>}
               </div>
-            </div>
+            )}
             {visibleRecommendations.length > 0 && (
               <ProjectRecommendations
                 recommendations={visibleRecommendations}
               />
             )}
-            {error && <p className="form-error">{error}</p>}
-            {projectsQuery.isLoading ? (
+            {error ? (
+              <div role="alert" className="empty-state">
+                <p>Не удалось загрузить проекты</p>
+                <Button
+                  variant="secondary"
+                  onClick={() => void projectsQuery.refetch()}
+                >
+                  Повторить
+                </Button>
+              </div>
+            ) : projectsQuery.isLoading ? (
               <Spinner />
             ) : (
               <ProjectCardList projects={projects} />
+            )}
+            {(total > limit || request.offset !== 0) && !error && (
+              <Pagination
+                page={1 + (request.offset ?? 0) / limit}
+                pageCount={Math.ceil(total / limit)}
+                onPageChange={setPage}
+              />
             )}
           </section>
         </div>
@@ -87,6 +103,7 @@ function ProjectRecommendations({
 }: {
   recommendations: ProjectRecommendation[];
 }) {
+  const { search } = useLocation();
   return (
     <section className="recommendation-panel" aria-label="Рекомендуем вам">
       <div className="section-heading">
@@ -102,6 +119,7 @@ function ProjectRecommendations({
             <Link
               className="recommendation-card"
               to={`/projects/${recommendation.project.id}`}
+              state={{ listSearch: search }}
               key={recommendation.project.id}
             >
               <span className="summary-kicker">

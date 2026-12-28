@@ -1,7 +1,9 @@
-import { useEffect, useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { useDelayedSearch } from "../../../api/useDelayedSearch";
+import { useId, useMemo, useState } from "react";
 
 import { getCompetencies } from "../api/competencyApi";
-import type { Competency } from "../model/types";
+
 import { joinCompetencies, splitCompetencies } from "../lib/competencies";
 import { Button } from "@prom/ui/Button";
 import { Input } from "@prom/ui/Input";
@@ -16,21 +18,13 @@ export function CompetencyPicker({ label, value, onChange }: Props) {
   const selected = useMemo(() => splitCompetencies(value), [value]);
   const [query, setQuery] = useState("");
   const [customValue, setCustomValue] = useState("");
-  const [items, setItems] = useState<Competency[]>([]);
-
-  useEffect(() => {
-    let ignore = false;
-    async function load() {
-      const response = await getCompetencies(query);
-      if (!ignore) {
-        setItems(response);
-      }
-    }
-    void load();
-    return () => {
-      ignore = true;
-    };
-  }, [query]);
+  const id = useId();
+  const term = useDelayedSearch(query);
+  const { data: items = [], isLoading } = useQuery({
+    queryKey: ["competencies", term],
+    queryFn: () => getCompetencies(term),
+  });
+  const available = items.filter((item) => !selected.includes(item.name));
 
   function setSelected(next: string[]) {
     onChange(joinCompetencies(next));
@@ -71,6 +65,8 @@ export function CompetencyPicker({ label, value, onChange }: Props) {
       <div className="competency-search">
         <Input
           label="Поиск по справочнику"
+          id={id + "-search"}
+          type="search"
           name={`${label}-search`}
           value={query}
           onChange={(event) => setQuery(event.target.value)}
@@ -78,7 +74,10 @@ export function CompetencyPicker({ label, value, onChange }: Props) {
         />
       </div>
       <div className="competency-options">
-        {items.map((item) => (
+        {!isLoading && !available.length && (
+          <span className="muted">Нет других совпадений</span>
+        )}
+        {available.map((item) => (
           <button
             key={item.name}
             type="button"
@@ -93,6 +92,13 @@ export function CompetencyPicker({ label, value, onChange }: Props) {
       <div className="inline-add">
         <Input
           label="Своя компетенция"
+          id={id + "-custom"}
+          onKeyDown={(event) => {
+            if (event.key === "Enter" && !event.nativeEvent.isComposing) {
+              event.preventDefault();
+              add(customValue);
+            }
+          }}
           name={`${label}-custom`}
           value={customValue}
           onChange={(event) => setCustomValue(event.target.value)}
@@ -101,6 +107,9 @@ export function CompetencyPicker({ label, value, onChange }: Props) {
         <Button
           type="button"
           variant="secondary"
+          disabled={
+            !customValue.trim() || selected.includes(customValue.trim())
+          }
           onClick={() => add(customValue)}
         >
           Добавить

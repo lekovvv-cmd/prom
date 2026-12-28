@@ -176,7 +176,7 @@
   .details-layout,
   .project-management-grid,
   .project-management-hero {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .filter-rail,
@@ -220,5 +220,35 @@
 
   .section-heading {
     @apply grid;
+  }
+}
+
+.details-main,
+.details-side,
+.project-management-grid > * {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 720px) {
+  .chip,
+  .coverage-chip {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+  button.chip {
+    min-height: 34px;
+  }
+  .details-heading {
+    padding: 14px;
+  }
+  .project-management-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .competency-block-editor-head,
+  .candidate-row,
+  .task-stage-form,
+  .task-create-form {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

@@ -11,6 +11,7 @@ export function ArchiveProjectButton({
   projectId: string;
   onArchived: () => void;
 }) {
+  const [error, setError] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   async function handleArchive() {
@@ -20,19 +21,29 @@ export function ArchiveProjectButton({
     if (!confirmed) {
       return;
     }
+    setError(false);
     setIsSubmitting(true);
     try {
       await archiveProject(projectId);
       onArchived();
+    } catch {
+      setError(true);
     } finally {
       setIsSubmitting(false);
     }
   }
 
   return (
-    <Button variant="danger" onClick={handleArchive} disabled={isSubmitting}>
-      <Archive size={16} />
-      Архив
-    </Button>
+    <>
+      <Button variant="ghost" onClick={handleArchive} disabled={isSubmitting}>
+        <Archive size={16} />
+        Архив
+      </Button>
+      {error && (
+        <span role="alert" className="form-error">
+          Не удалось отправить проект в архив. Повторите попытку.
+        </span>
+      )}
+    </>
   );
 }

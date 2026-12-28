@@ -1,5 +1,5 @@
+import { uploadFiles } from "../../../entities/attachment/lib/uploadFiles";
 import {
-  getAdminProject,
   updateAdminProject,
   uploadAdminProjectAttachment,
 } from "../../../entities/project/api/projectApi";
@@ -11,8 +11,8 @@ export async function editProjectWithFiles(
   files: File[],
 ) {
   const project = await updateAdminProject(projectId, payload);
-  await Promise.all(
-    files.map((file) => uploadAdminProjectAttachment(projectId, file)),
+  const failed = await uploadFiles(files, (file) =>
+    uploadAdminProjectAttachment(project.id, file),
   );
-  return getAdminProject(project.id);
+  return { project, failed };
 }

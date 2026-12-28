@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import type { ProjectDetails as ProjectDetailsType } from "../../../entities/project/model/types";
 import { AttachmentList } from "../../../entities/attachment/ui/AttachmentList";
 import { normalizeCompetencyBlocks } from "../../../entities/competency/lib/competencyBlocks";
@@ -7,7 +8,7 @@ import { canAcceptProjectResponses } from "../../../entities/project/lib/respons
 import { ProjectPriorityBadge } from "../../../entities/project/ui/ProjectPriorityBadge";
 import { ProjectStatusBadge } from "../../../entities/project/ui/ProjectStatusBadge";
 import { ProjectResponseForm } from "../../../features/submit-project-response/ui/ProjectResponseForm";
-import { formatDate } from "@prom/utils/date";
+import { formatPeriod } from "@prom/utils/date";
 import { Card } from "@prom/ui/Card";
 import { useAuth } from "@prom/auth";
 
@@ -22,7 +23,7 @@ export function ProjectDetails({
   showResponseForm?: boolean;
   hasActiveResponse?: boolean;
 }) {
-  const { user } = useAuth();
+  const { user, isAdmin } = useAuth();
   const competencyBlocks = normalizeCompetencyBlocks(
     project.competency_blocks,
     project.required_competencies,
@@ -49,8 +50,12 @@ export function ProjectDetails({
             <ProjectStatusBadge status={project.status} />
             <ProjectPriorityBadge priority={project.priority} />
           </div>
-          <h2>{project.title}</h2>
           <p>{project.short_description}</p>
+          {showResponseForm && canRespond && !isAdmin && !hasActiveResponse && (
+            <a className="table-link" href="#response-form">
+              {user ? "К форме отклика" : "Войти и откликнуться"}
+            </a>
+          )}
         </div>
         <Card>
           <h3>Описание</h3>
@@ -104,7 +109,9 @@ export function ProjectDetails({
           <Card>
             <h3>Вы уже откликнулись</h3>
             <p className="muted">
-              Текущий отклик доступен в разделе «Мои отклики».
+              <Link className="table-link" to="/my/responses">
+                Перейти к моим откликам
+              </Link>
             </p>
           </Card>
         ) : canRespond ? (
@@ -138,10 +145,7 @@ export function ProjectDetails({
             </div>
             <div>
               <dt>Сроки</dt>
-              <dd>
-                {formatDate(project.start_date)}
-                {project.end_date ? ` - ${formatDate(project.end_date)}` : ""}
-              </dd>
+              <dd>{formatPeriod(project.start_date, project.end_date)}</dd>
             </div>
             <div>
               <dt>Отклики</dt>

@@ -77,7 +77,7 @@ export function AdminStatsPage() {
             <Card>
               <h2>Отклики по проектам</h2>
               <Table>
-                <table>
+                <table className="stats-table">
                   <thead>
                     <tr>
                       <th>Проект</th>

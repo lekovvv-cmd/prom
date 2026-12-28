@@ -1,11 +1,11 @@
-import { FileCheck2, UserRound } from "lucide-react";
-import { Link } from "react-router-dom";
+import { ArrowUpRight, FileCheck2, UserRound } from "lucide-react";
+import { Link, useLocation } from "react-router-dom";
 
 import { splitCompetencies } from "../../competency/lib/competencies";
 import type { Project } from "../model/types";
 import { ProjectPriorityBadge } from "./ProjectPriorityBadge";
 import { ProjectStatusBadge } from "./ProjectStatusBadge";
-import { formatDate } from "@prom/utils/date";
+import { formatPeriod } from "@prom/utils/date";
 import { Card } from "@prom/ui/Card";
 
 export function ProjectCard({
@@ -19,6 +19,7 @@ export function ProjectCard({
   onSelect?: (projectId: string) => void;
   detailsPath?: string;
 }) {
+  const { search } = useLocation();
   const competencies = splitCompetencies(project.required_competencies).slice(
     0,
     4,
@@ -31,6 +32,7 @@ export function ProjectCard({
       <Link
         className="project-card-main"
         to={detailsPath ?? `/projects/${project.id}`}
+        state={{ listSearch: search }}
         aria-current={isSelected ? "true" : undefined}
         onMouseEnter={() => onSelect?.(project.id)}
         onFocus={() => onSelect?.(project.id)}
@@ -38,6 +40,11 @@ export function ProjectCard({
         <span className="card-topline">
           <ProjectStatusBadge status={project.status} />
           <ProjectPriorityBadge priority={project.priority} />
+          <ArrowUpRight
+            className="card-link-icon"
+            aria-hidden="true"
+            size={18}
+          />
         </span>
         <span className="project-card-title">{project.title}</span>
         <span className="project-card-description">
@@ -52,16 +59,12 @@ export function ProjectCard({
             ))}
           </span>
         )}
-        <span className="project-card-goal">{project.goal}</span>
       </Link>
 
       <dl className="project-card-meta">
         <div>
           <dt>Срок</dt>
-          <dd>
-            {project.start_date ? formatDate(project.start_date) : "Без даты"}
-            {project.end_date ? ` - ${formatDate(project.end_date)}` : ""}
-          </dd>
+          <dd>{formatPeriod(project.start_date, project.end_date)}</dd>
         </div>
         <div>
           <dt>Ответственный</dt>

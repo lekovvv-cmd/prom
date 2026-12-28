@@ -1,3 +1,4 @@
+import { uploadFiles } from "../../../entities/attachment/lib/uploadFiles";
 import type {
   ProjectResponse,
   ProjectResponsePayload,
@@ -24,10 +25,8 @@ export async function submitProjectResponseWithFiles(
   files: File[],
 ) {
   const response = await submitProjectResponse(projectId, payload);
-  await Promise.all(
-    files.map((file) =>
-      uploadProjectResponseAttachment(projectId, response.id, file),
-    ),
+  const failed = await uploadFiles(files, (file) =>
+    uploadProjectResponseAttachment(projectId, response.id, file),
   );
-  return response;
+  return { response, failed };
 }

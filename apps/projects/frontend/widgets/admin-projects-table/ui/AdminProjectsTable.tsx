@@ -1,5 +1,5 @@
 import { Edit3, FolderKanban } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 
 import type { Project } from "../../../entities/project/model/types";
 import { ProjectPriorityBadge } from "../../../entities/project/ui/ProjectPriorityBadge";
@@ -27,13 +27,14 @@ export function AdminProjectsTable({
   emptyTitle?: string;
   emptyText?: string;
 }) {
+  const { search } = useLocation();
   if (projects.length === 0) {
     return <EmptyState title={emptyTitle} text={emptyText} />;
   }
 
   return (
     <Table>
-      <table>
+      <table className="records-table">
         <thead>
           <tr>
             <th>Проект</th>
@@ -47,22 +48,23 @@ export function AdminProjectsTable({
         <tbody>
           {projects.map((project) => (
             <tr key={project.id}>
-              <td>
+              <td data-label="Проект">
                 <strong>{project.title}</strong>
                 <span>{project.short_description}</span>
               </td>
-              <td>
+              <td data-label="Статус">
                 <ProjectStatusBadge status={project.status} />
               </td>
-              <td>
+              <td data-label="Приоритет">
                 <ProjectPriorityBadge priority={project.priority} />
               </td>
-              <td>{project.responses_count}</td>
-              <td>{formatDateTime(project.created_at)}</td>
-              <td>
+              <td data-label="Отклики">{project.responses_count}</td>
+              <td data-label="Создан">{formatDateTime(project.created_at)}</td>
+              <td data-label="Действия">
                 <div className="table-actions">
                   <Link
                     className="button button-secondary"
+                    state={{ listSearch: search }}
                     to={`/admin/projects/${project.id}`}
                   >
                     <FolderKanban size={16} />

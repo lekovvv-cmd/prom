@@ -26,7 +26,7 @@ export function AdminResponsesTable({
 
   return (
     <Table>
-      <table>
+      <table className="records-table">
         <thead>
           <tr>
             <th>Проект</th>
@@ -42,14 +42,17 @@ export function AdminResponsesTable({
         <tbody>
           {responses.map((response) => (
             <tr key={response.id}>
-              <td>{response.project_title}</td>
-              <td>
+              <td data-label="Проект">{response.project_title}</td>
+              <td data-label="Сотрудник">
                 <strong>{response.full_name}</strong>
                 <span>{response.email}</span>
               </td>
-              <td>{response.comment ?? "Без комментария"}</td>
-              <td>
+              <td data-label="Комментарий">
+                {response.comment ?? "Без комментария"}
+              </td>
+              <td data-label="Компетенции">
                 <div className="competency-inline">
+                  {!response.competencies && "—"}
                   {splitCompetencies(response.competencies).map(
                     (competency) => (
                       <span className="chip" key={competency}>
@@ -59,15 +62,20 @@ export function AdminResponsesTable({
                   )}
                 </div>
               </td>
-              <td>
-                <AttachmentList attachments={response.attachments} />
+              <td data-label="Файлы">
+                {response.attachments.length > 0 ? (
+                  <AttachmentList attachments={response.attachments} />
+                ) : (
+                  "—"
+                )}
               </td>
-              <td>
+              <td data-label="Статус">
                 <ResponseStatusBadge status={response.status} />
               </td>
-              <td>
+              <td data-label="Действия">
                 <div className="table-actions">
                   <ResponseStatusSelect
+                    hideWhenFinal
                     responseId={response.id}
                     value={response.status}
                     onUpdated={onUpdated}
@@ -78,7 +86,7 @@ export function AdminResponsesTable({
                   />
                 </div>
               </td>
-              <td>{formatDateTime(response.created_at)}</td>
+              <td data-label="Дата">{formatDateTime(response.created_at)}</td>
             </tr>
           ))}
         </tbody>

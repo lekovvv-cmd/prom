@@ -21,9 +21,13 @@ function toQuery(params: ResponseListParams = {}) {
   return query ? `?${query}` : "";
 }
 
-export function getAdminResponses(params?: ResponseListParams) {
+export function getAdminResponses(
+  params?: ResponseListParams,
+  signal?: AbortSignal,
+) {
   return apiClient.request<Paginated<ProjectResponse>>(
     `/admin/responses${toQuery(params)}`,
+    { signal },
   );
 }
 
@@ -38,10 +42,29 @@ export function getAdminProjectResponses(
 
 export function getMyResponses(
   params?: Pick<ResponseListParams, "limit" | "offset">,
+  signal?: AbortSignal,
 ) {
   return apiClient.request<Paginated<ProjectResponse>>(
     `/me/responses${toQuery(params)}`,
+    { signal },
   );
+}
+
+// Cache just the IDs across project pages, including older responses.
+export async function getRespondedProjectIds(signal: AbortSignal) {
+  const ids = new Set<string>();
+  let offset = 0;
+  while (true) {
+    const { items, total } = await getMyResponses(
+      { limit: 100, offset },
+      signal,
+    );
+    for (const response of items) {
+      if (response.status !== "cancelled") ids.add(response.project_id);
+    }
+    offset += items.length;
+    if (!items.length || offset >= total) return ids;
+  }
 }
 
 export function updateAdminResponseStatus(
