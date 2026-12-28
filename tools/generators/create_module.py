@@ -5,6 +5,8 @@ from __future__ import annotations
 import argparse
 import importlib.util
 import json
+import keyword
+import tomllib
 import os
 import shutil
 import subprocess
@@ -56,6 +58,8 @@ class ChangeSet:
             print(f"CREATE {path.relative_to(self.root)}")
             return
         path.parent.mkdir(parents=True, exist_ok=True)
+        if path.is_file() and b"\r\n" in path.read_bytes():
+            content = content.replace("\n", "\r\n")
         self._atomic_write(path, content.encode("utf-8"))
 
     @staticmethod
@@ -102,6 +106,38 @@ class ChangeSet:
 
 def _validate_name(name: str) -> None:
     validate_module_id(name)
+    if len(name) > 63 or name in {
+        "api",
+        "admin",
+        "profile",
+        "login",
+        "my",
+        "access",
+        "app",
+        "postgres",
+        "prom-access",
+        "project-showcase",
+        "platform-sdk",
+    }:
+        raise ValueError(f"Reserved module name: {name}")
+
+
+def _check_conflicts(name: str) -> None:
+    package, _, variable, _ = _module_values(name)
+    lock = ROOT / "uv.lock"
+    distributions = (
+        tomllib.loads(lock.read_text(encoding="utf-8")).get("package", []) if lock.is_file() else []
+    )
+    if (
+        keyword.iskeyword(package)
+        or package in sys.stdlib_module_names
+        or importlib.util.find_spec(package) is not None
+        or any(dist["name"].replace("-", "_") == package for dist in distributions)
+        or any((ROOT / "apps").glob(f"*/backend/src/{package}"))
+        or (ROOT / f"contracts/generated/src/{variable}.ts").exists()
+        or (ROOT / f"contracts/openapi/{name}.openapi.json").exists()
+    ):
+        raise ValueError(f"Module conflicts with an existing package or contract: {package}")
 
 
 def _module_values(name: str) -> tuple[str, str, str, int]:
@@ -237,6 +273,7 @@ from ..security import require_module_access
 def create_app() -> FastAPI:
     app = FastAPI(title="PROM {component}", version="1.0.0")
 
+    @app.get("/api/v1/health/live", include_in_schema=False)
     @app.get("/health/live", tags=["health"])
     def live() -> dict[str, str]:
         return {{"status": "live"}}
@@ -273,7 +310,7 @@ from {package}.database import Base
 from {package}.config import settings
 
 target_metadata = Base.metadata
-context.config.set_main_option("sqlalchemy.url", settings.database_url)
+context.config.set_main_option("sqlalchemy.url", settings.database_url.replace("%", "%%"))
 
 
 def run_migrations_offline() -> None:
@@ -293,7 +330,10 @@ def run_migrations_online() -> None:
 run_migrations_offline() if context.is_offline_mode() else run_migrations_online()
 """
         ),
-        module / "backend" / "alembic" / "script.py.mako": "${up_revision} = ${repr(up_revision)}\n",
+        module
+        / "backend"
+        / "alembic"
+        / "script.py.mako": '"""${message}"""\n\nfrom alembic import op\nimport sqlalchemy as sa\n${imports if imports else ""}\n\nrevision = ${repr(up_revision)}\ndown_revision = ${repr(down_revision)}\n\n\ndef upgrade() -> None:\n    ${upgrades if upgrades else "pass"}\n\n\ndef downgrade() -> None:\n    ${downgrades if downgrades else "pass"}\n',
         module / "backend" / "alembic" / "versions" / "0001_initial.py": _render(
             f'''"""Initial {component} platform tables."""
 
@@ -301,7 +341,7 @@ from alembic import op
 
 from {package}.database import Base
 
-revision = "{package}_0001"
+revision = "0001"
 down_revision = None
 
 
@@ -395,11 +435,11 @@ FROM ghcr.io/astral-sh/uv:0.11.29 AS uv
 FROM python:3.14.8-slim@sha256:f85c5697265c178cc6887276c55fe16cf3d14ca35c3df6a5eab3b360534a55d2 AS runtime
 COPY --from=uv /uv /uvx /bin/
 WORKDIR /workspace
-ENV PATH="/workspace/.venv/bin:$PATH" UV_LINK_MODE=copy UV_COMPILE_BYTECODE=1
+ENV PATH="/workspace/.venv/bin:$PATH" UV_LINK_MODE=copy UV_COMPILE_BYTECODE=1 UV_HTTP_TIMEOUT=180
 COPY pyproject.toml uv.lock ./
 COPY packages/python/platform-sdk packages/python/platform-sdk
 COPY apps apps
-RUN uv sync --locked --no-dev --package prom-{name}-backend
+RUN --mount=type=cache,target=/root/.cache/uv uv sync --locked --no-dev --package prom-{name}-backend
 WORKDIR /workspace/apps/{name}/backend
 USER 65532
 EXPOSE {port}
@@ -414,9 +454,10 @@ CMD ["python", "-m", "uvicorn", "{package}.bootstrap.app:app", "--host", "0.0.0.
                 "dependencies": {
                     "@prom/api-client": "0.1.0",
                     "@prom/platform-contracts": "0.1.0",
+                    "@prom/layout": "0.1.0",
                     "@prom/ui": "0.1.0",
                 },
-                "peerDependencies": {"react": "19.2.7", "react-router-dom": "7.18.3"},
+                "peerDependencies": {"react": "19.2.7", "react-router-dom": "7.18.8"},
                 "devDependencies": {"vitest": "4.1.9"},
             },
             indent=2,
@@ -464,6 +505,7 @@ export default function {component}Routes() {{
             f"""
 import {{ useEffect, useState }} from "react";
 
+import {{ Header }} from "@prom/layout";
 import {{ PageLayout }} from "@prom/ui/PageLayout";
 import {{ {variable}Api }} from "../api/client";
 import {{ {variable}QueryKeys }} from "../api/queryKeys";
@@ -471,21 +513,26 @@ import {{ {variable}QueryKeys }} from "../api/queryKeys";
 export function {component}Page() {{
   const [moduleId, setModuleId] = useState<string | null>(null);
 
+  const [failed, setFailed] = useState(false);
   useEffect(() => {{
     void {variable}Api
       .request<{{ module_id: string }}>("/me")
-      .then((response) => setModuleId(response.module_id));
+      .then((response) => setModuleId(response.module_id))
+      .catch(() => setFailed(true));
   }}, []);
 
   return (
+    <>
+    <Header />
     <PageLayout title="{component}" subtitle="Module scaffold is ready.">
       <p
         className="text-slate-600"
         data-query-key={{String({variable}QueryKeys.root[0])}}
       >
-        {{moduleId ? `Connected to ${{moduleId}}.` : "Connecting to module API…"}}
+        {{failed ? "Module API unavailable" : moduleId ? `Connected to ${{moduleId}}.` : "Connecting to module API…"}}
       </p>
     </PageLayout>
+    </>
   );
 }}
 """
@@ -506,46 +553,47 @@ describe("{component}Page", () => {{
         ),
         module / "frontend" / "api" / "client.ts": _render(
             f"""
-import {{ createApiClient }} from "@prom/api-client";
+import {{ createApiClient, renewAccessToken }} from "@prom/api-client";
 
 export const {variable}Api = createApiClient(
-  "/api/{name}/v1",
+  "/api/{name}/v1", undefined, renewAccessToken,
 );
 """
         ),
         module / "frontend" / "api" / "queryKeys.ts": (
-            f"export const {variable}QueryKeys = {{\n"
-            f'  root: ["{name}"] as const,\n'
-            "};\n"
+            f'export const {variable}QueryKeys = {{\n  root: ["{name}"] as const,\n}};\n'
         ),
     }
 
 
-def _register(change: ChangeSet, name: str) -> None:
-    package, component, variable, port = _module_values(name)
-    registry = ROOT / "apps/platform-shell/src/app/modules/registry.ts"
-    change.replace(
+def _register(change: ChangeSet, name: str, *, remove: bool = False) -> None:
+    package, _, variable, port = _module_values(name)
+
+    def update(path: str, marker: str, block: str) -> None:
+        target = ROOT / path
+        if remove:
+            change.replace(target, block, "")
+        else:
+            change.replace(target, marker, block + marker)
+
+    registry = "apps/platform-shell/src/app/modules/registry.ts"
+    update(
         registry,
-        'import { serviceDeskManifest } from "../../../../service-desk/frontend/manifest";\n',
-        'import { serviceDeskManifest } from "../../../../service-desk/frontend/manifest";\n'
+        "// Generated imports\n",
         f'import {{ {variable}Manifest }} from "../../../../{name}/frontend/manifest";\n',
     )
-    change.replace(registry, "  serviceDeskManifest,\n", f"  serviceDeskManifest,\n  {variable}Manifest,\n")
-
-    nginx = ROOT / "apps/platform-shell/nginx.conf"
-    change.replace(nginx, "    set $service_desk_backend http://service-desk-backend:8001;\n", f"    set $service_desk_backend http://service-desk-backend:8001;\n    set ${package}_backend http://{name}-backend:{port};\n")
-    location = f'''    location /api/{name}/v1/ {{
+    update(registry, "  // Generated manifests\n", f"  {variable}Manifest,\n")
+    location = f"""    set ${package}_backend http://{name}-backend:{port};
+    location /api/{name}/v1/ {{
         rewrite ^/api/{name}/v1/(.*)$ /api/v1/$1 break;
         proxy_pass ${package}_backend;
         proxy_set_header Host $host;
         proxy_set_header X-Request-ID $prom_request_id;
     }}
 
-'''
-    change.replace(nginx, "    location = /index.html {\n", location + "    location = /index.html {\n")
-
-    compose = ROOT / "compose.yaml"
-    services = f'''  {name}-migrate:
+"""
+    update("apps/platform-shell/nginx.conf", "    # Generated routes\n", location)
+    services = f"""  {name}-migrate:
     build:
       context: .
       dockerfile: apps/{name}/backend/Dockerfile
@@ -562,56 +610,40 @@ def _register(change: ChangeSet, name: str) -> None:
     environment:
       {package.upper()}_DATABASE_URL: postgresql+psycopg://{package}:{package}@postgres:5432/{package}
       {package.upper()}_ACCESS_JWKS_URL: ${{{package.upper()}_ACCESS_JWKS_URL:-http://access-service:8002/.well-known/jwks.json}}
-      {package.upper()}_ACCESS_TOKEN_ISSUER: ${{{package.upper()}_ACCESS_TOKEN_ISSUER:-prom-access}}
+      {package.upper()}_ACCESS_TOKEN_ISSUER: ${{ACCESS_TOKEN_ISSUER:-prom-access}}
       {package.upper()}_ACCESS_TOKEN_AUDIENCE: {module_token_audience(name)}
     depends_on:
       postgres: {{ condition: service_healthy }}
+      access-service: {{ condition: service_healthy }}
+    restart: unless-stopped
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:{port}/health/live')"]
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:{port}/health/ready')"]
       interval: 10s
       timeout: 3s
       retries: 10
 
-'''
-    change.replace(compose, "  platform-shell:\n", services + "  platform-shell:\n")
-    generated_package = ROOT / "contracts/generated/package.json"
-    change.replace(
-        generated_package,
-        '    "./service-desk": "./src/serviceDesk.ts"\n',
-        f'    "./service-desk": "./src/serviceDesk.ts",\n    "./{name}": "./src/{variable}.ts"\n',
-    )
+"""
+    update("compose.yaml", "  # Generated services\n", services)
+
+    path = ROOT / "contracts/generated/package.json"
+    manifest = json.loads(path.read_text(encoding="utf-8"))
+    exports = manifest["exports"]
+    key = f"./{name}"
+    if remove:
+        del exports[key]
+    elif key in exports:
+        raise ValueError(f"Duplicate contract export: {name}")
+    else:
+        exports[key] = f"./src/{variable}.ts"
+    change.write(path, json.dumps(manifest, indent=2) + "\n")
 
 
 def _unregister(change: ChangeSet, name: str) -> None:
-    registration_path = ROOT / "apps" / name / "platform" / "registration.json"
-    registration = json.loads(registration_path.read_text(encoding="utf-8"))
-    package = str(registration["backendPackage"])
-    variable = Path(str(registration["generatedFile"])).stem
-    port = int(registration["backendPort"])
-
-    registry = ROOT / "apps/platform-shell/src/app/modules/registry.ts"
-    change.replace(registry, f'import {{ {variable}Manifest }} from "../../../../{name}/frontend/manifest";\n', "")
-    change.replace(registry, f"  {variable}Manifest,\n", "")
-    nginx = ROOT / "apps/platform-shell/nginx.conf"
-    change.replace(nginx, f"    set ${package}_backend http://{name}-backend:{port};\n", "")
-    start = f"    location /api/{name}/v1/ {{\n"
-    text = nginx.read_text(encoding="utf-8")
-    end_at = text.index("    location = /index.html {", text.index(start))
-    change.replace(nginx, text[text.index(start) : end_at], "")
-    compose = ROOT / "compose.yaml"
-    text = compose.read_text(encoding="utf-8")
-    start = f"  {name}-migrate:\n"
-    end_at = text.index("  platform-shell:\n", text.index(start))
-    change.replace(compose, text[text.index(start) : end_at], "")
-    generated_package = ROOT / "contracts/generated/package.json"
-    change.replace(
-        generated_package,
-        f'    "./service-desk": "./src/serviceDesk.ts",\n    "./{name}": "./src/{variable}.ts"\n',
-        '    "./service-desk": "./src/serviceDesk.ts"\n',
-    )
+    _register(change, name, remove=True)
+    _, _, variable, _ = _module_values(name)
     for path in (
-        ROOT / "contracts/openapi" / str(registration["openapiFile"]),
-        ROOT / "contracts/generated/src" / str(registration["generatedFile"]),
+        ROOT / f"contracts/openapi/{name}.openapi.json",
+        ROOT / f"contracts/generated/src/{variable}.ts",
     ):
         change.remember(path)
         if change.dry_run:
@@ -634,10 +666,19 @@ def check(name: str) -> int:
     if registration.is_file():
         values = json.loads(registration.read_text(encoding="utf-8"))
         needles = {
-            ROOT / "apps/platform-shell/src/app/modules/registry.ts": f'../../../../{name}/frontend/manifest',
+            ROOT
+            / "apps/platform-shell/src/app/modules/registry.ts": f"../../../../{name}/frontend/manifest",
             ROOT / "apps" / name / "frontend" / "manifest.ts": str(values["permission"]),
             ROOT / "apps/platform-shell/nginx.conf": str(values["gatewayPrefix"]),
             ROOT / "compose.yaml": f"  {name}-backend:",
+            ROOT / "contracts/generated/package.json": f'"./{name}"',
+            ROOT
+            / "apps"
+            / name
+            / "backend"
+            / "src"
+            / module_python_package(name)
+            / "config.py": f'access_token_audience: str = "{module_token_audience(name)}"',
         }
         for path, needle in needles.items():
             if needle not in path.read_text(encoding="utf-8"):
@@ -669,21 +710,22 @@ def _tool(name: str) -> str:
     raise FileNotFoundError(f"Required tool is not available: {name}")
 
 
-def _refresh_workspace(change: ChangeSet, name: str) -> None:
+def _refresh_workspace(change: ChangeSet, name: str, *, remove: bool = False) -> None:
     if change.dry_run:
         print("RUN    uv lock")
         print("RUN    npm install --package-lock-only --ignore-scripts")
-        print("RUN    npm run generate:contracts")
+        if not remove:
+            print("RUN    npm run generate:contracts")
+        return
+    if remove:
+        if not os.getenv("PROM_GENERATOR_SKIP_TOOLCHAIN"):
+            _run_tools(change, name, remove=True)
         return
     registration = json.loads(
-        (ROOT / "apps" / name / "platform" / "registration.json").read_text(
-            encoding="utf-8"
-        )
+        (ROOT / "apps" / name / "platform" / "registration.json").read_text(encoding="utf-8")
     )
     openapi_path = ROOT / "contracts/openapi" / str(registration["openapiFile"])
-    generated_path = ROOT / "contracts/generated/src" / str(
-        registration["generatedFile"]
-    )
+    generated_path = ROOT / "contracts/generated/src" / str(registration["generatedFile"])
     if os.getenv("PROM_GENERATOR_SKIP_TOOLCHAIN"):
         change.write(
             openapi_path,
@@ -703,41 +745,54 @@ def _refresh_workspace(change: ChangeSet, name: str) -> None:
         )
         return
 
-    state_root = ROOT / "apps" / name / "platform" / ".generator-state"
-    state_root.mkdir(parents=True, exist_ok=True)
-    change._atomic_write(state_root / "uv.lock", (ROOT / "uv.lock").read_bytes())
-    change._atomic_write(
-        state_root / "package-lock.json",
-        (ROOT / "package-lock.json").read_bytes(),
-    )
-    for path in (ROOT / "uv.lock", ROOT / "package-lock.json", openapi_path, generated_path):
+    change.remember(openapi_path)
+    change.remember(generated_path)
+    _run_tools(change, name, remove=False)
+
+
+def _run_tools(change: ChangeSet, name: str, *, remove: bool) -> None:
+    lock = ROOT / "package-lock.json"
+    for path in (ROOT / "uv.lock", lock):
         change.remember(path)
-    commands = (
+    if remove:
+        # npm otherwise retains the deleted workspace as an extraneous entry.
+        data = json.loads(lock.read_text(encoding="utf-8"))
+        data["packages"].pop(f"apps/{name}/frontend", None)
+        change.write(lock, json.dumps(data, indent=2, ensure_ascii=False) + "\n")
+    else:
+        for directory in ("contracts/openapi", "contracts/generated/src"):
+            for path in (ROOT / directory).glob("*"):
+                if path.is_file():
+                    change.remember(path)
+    commands = [
         ([_tool("uv"), "lock"], "uv lock"),
         (
-            [
-                _tool("uv"),
-                "sync",
-                "--locked",
-                "--all-packages",
-                "--all-extras",
-            ],
-            "workspace dependency sync",
-        ),
-        (
-            [
-                _tool("npm"),
-                "install",
-                "--package-lock-only",
-                "--ignore-scripts",
-            ],
+            [_tool("npm"), "install", "--package-lock-only", "--ignore-scripts", "--no-audit"],
             "npm install",
         ),
-        (
-            [_tool("npm"), "run", "generate:contracts"],
-            "contract generation",
-        ),
-    )
+    ]
+    if not remove:
+        commands.extend(
+            [
+                (
+                    [_tool("uv"), "sync", "--locked", "--all-packages", "--all-extras"],
+                    "workspace dependency sync",
+                ),
+                (
+                    [
+                        _tool("npm"),
+                        "exec",
+                        "--offline",
+                        "--",
+                        "prettier",
+                        "--write",
+                        f"apps/{name}/frontend",
+                    ],
+                    "frontend formatting",
+                ),
+                ([_tool("npm"), "run", "generate:contracts"], "contract generation"),
+            ]
+        )
     for command, label in commands:
         result = subprocess.run(
             command,
@@ -752,23 +807,11 @@ def _refresh_workspace(change: ChangeSet, name: str) -> None:
             raise RuntimeError(f"{label} failed:\n{result.stderr or result.stdout}")
 
 
-def _refresh_locks(change: ChangeSet, name: str) -> None:
-    if change.dry_run or os.getenv("PROM_GENERATOR_SKIP_TOOLCHAIN"):
-        return
-    state_root = ROOT / "apps" / name / "platform" / ".generator-state"
-    for file_name in ("uv.lock", "package-lock.json"):
-        stored = state_root / file_name
-        if not stored.is_file():
-            raise RuntimeError(f"Generator state is missing: {stored.relative_to(ROOT)}")
-        target = ROOT / file_name
-        change.remember(target)
-        change._atomic_write(target, stored.read_bytes())
-
-
 def create(name: str, *, dry_run: bool) -> int:
     module_root = ROOT / "apps" / name
     if module_root.exists():
         raise FileExistsError(f"Module already exists: {module_root}")
+    _check_conflicts(name)
     change = ChangeSet(ROOT, dry_run=dry_run)
     try:
         change.remember(module_root)
@@ -792,8 +835,10 @@ def remove(name: str, *, dry_run: bool) -> int:
         raise FileNotFoundError(f"Generated module registration not found: {name}")
     change = ChangeSet(ROOT, dry_run=dry_run)
     try:
-        _refresh_locks(change, name)
         _unregister(change, name)
+        _refresh_workspace(change, name, remove=True)
+        if os.getenv("PROM_GENERATOR_INJECT_FAILURE"):
+            raise RuntimeError("Injected generator failure")
     except BaseException:
         change.rollback()
         raise

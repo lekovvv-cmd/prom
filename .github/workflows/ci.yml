@@ -20,7 +20,6 @@ env:
   NODE_VERSION: 24.13.1
   TRIVY_VERSION: 0.70.0
   PROJECTS_DATABASE_URL: sqlite:///ci.db
-  SERVICE_DESK_DATABASE_URL: sqlite:///ci_service_desk.db
   PLATFORM_FRONTEND_ORIGIN: http://localhost:5173
 
 jobs:
@@ -31,7 +30,6 @@ jobs:
     outputs:
       access: ${{ steps.filter.outputs.access }}
       projects: ${{ steps.filter.outputs.projects }}
-      service_desk: ${{ steps.filter.outputs.service_desk }}
       frontend: ${{ steps.filter.outputs.frontend }}
       sdk: ${{ steps.filter.outputs.sdk }}
       contracts: ${{ steps.filter.outputs.contracts }}
@@ -63,14 +61,6 @@ jobs:
               - 'packages/frontend/api-client/**'
               - 'packages/frontend/ui/**'
               - 'tools/gateway/**'
-            service_desk:
-              - '.github/workflows/**'
-              - 'apps/service-desk/**'
-              - 'packages/python/platform-sdk/**'
-              - 'packages/frontend/auth/**'
-              - 'packages/frontend/api-client/**'
-              - 'packages/frontend/ui/**'
-              - 'tools/gateway/**'
             frontend:
               - '.github/workflows/**'
               - 'apps/platform-shell/**'
@@ -94,8 +84,8 @@ jobs:
               - 'contracts/**'
               - 'tools/contracts/**'
               - 'apps/access-service/src/access_service/api/**'
-              - 'apps/projects/backend/app/api/**'
-              - 'apps/service-desk/backend/app/api/**'
+              - 'apps/*/backend/**'
+              - 'apps/*/platform/registration.json'
               - 'package.json'
               - 'package-lock.json'
             infra:
@@ -106,6 +96,7 @@ jobs:
               - 'apps/**/Dockerfile'
               - 'apps/platform-shell/nginx.conf'
               - 'tools/gateway/**'
+              - 'tools/postgres/**'
               - 'dev.sh'
               - 'dev.ps1'
               - 'dev.cmd'
@@ -192,6 +183,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: python tools/generators/create_module.py audit-sample-module
+      - run: python tools/generators/create_module.py room-sample
+      - run: python tools/generators/create_module.py room-sample --check
       - run: python tools/generators/create_module.py audit-sample-module --check
       - run: uv run --frozen --group dev ruff check apps/audit-sample-module/backend
       - run: .venv/bin/mypy apps/audit-sample-module/backend/src
@@ -205,6 +198,7 @@ jobs:
           export ACCESS_JWT_PRIVATE_KEY
           export ACCESS_JWT_KEY_ID="live-generator-access"
           ./dev.sh up
+          curl --fail --retry 10 --retry-delay 2 http://127.0.0.1:5173/api/room-sample/v1/health/live
           PROM_LIVE_ACCESS_TEST_KEY_FILE="$test_key" \
           PROM_LIVE_ACCESS_TEST_KEY_ID="$ACCESS_JWT_KEY_ID" \
           uv run --frozen --package prom-access-service --extra dev python tools/generators/live_module_authorization_e2e.py
@@ -229,7 +223,14 @@ jobs:
         run: docker compose down -v --remove-orphans
       - name: Remove generated module
         if: always()
-        run: python tools/generators/create_module.py audit-sample-module --remove
+        run: |
+          python tools/generators/create_module.py audit-sample-module --remove
+          python tools/generators/create_module.py room-sample --check
+          uv lock --check
+          docker compose config --quiet
+          node tools/gateway/check.mjs
+          python tools/generators/create_module.py room-sample --remove
+          uv lock --check
       - run: git diff --exit-code
 
   python-lint:
@@ -444,22 +445,6 @@ jobs:
       - run: uv sync --locked --package shpiu-project-showcase-backend --extra dev
       - run: uv run --frozen --package shpiu-project-showcase-backend --extra dev python -m pytest -q apps/projects/backend/tests
 
-  service-desk-tests:
-    name: Service Desk unit tests
-    needs: detect-changes
-    if: needs.detect-changes.outputs.service_desk == 'true' || needs.detect-changes.outputs.sdk == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@08807647e7069bb48b6ef5acd8ec9567f424441b
-        with:
-          version: ${{ env.UV_VERSION }}
-          python-version: ${{ env.PYTHON_VERSION }}
-          enable-cache: true
-      - run: uv sync --locked --package shpiu-service-desk-backend --extra dev
-      - run: uv run --frozen --package shpiu-service-desk-backend --extra dev python -m pytest -q apps/service-desk/backend/tests
-
   projects-postgres-integration:
     name: Projects PostgreSQL integration
     needs: detect-changes
@@ -493,45 +478,6 @@ jobs:
         run: ../../../.venv/bin/alembic upgrade head
       - run: uv run --frozen --package shpiu-project-showcase-backend --extra dev python -m pytest -q apps/projects/backend/tests/test_postgres_integration.py apps/projects/backend/tests/test_projects_integrity.py
 
-  service-desk-postgres-concurrency:
-    name: Service Desk PostgreSQL concurrency
-    needs: detect-changes
-    if: needs.detect-changes.outputs.service_desk == 'true' || needs.detect-changes.outputs.sdk == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
-    services:
-      postgres:
-        image: postgres:17.6-alpine
-        env:
-          POSTGRES_DB: service_desk_test
-          POSTGRES_USER: service_desk
-          POSTGRES_PASSWORD: service_desk
-        ports: ["5432:5432"]
-        options: >-
-          --health-cmd "pg_isready -U service_desk -d service_desk_test"
-          --health-interval 5s --health-timeout 3s --health-retries 20
-    env:
-      SERVICE_DESK_DATABASE_URL: postgresql+psycopg://service_desk:service_desk@localhost:5432/service_desk_test
-      SERVICE_DESK_TEST_DATABASE_URL: postgresql+psycopg://service_desk:service_desk@localhost:5432/service_desk_test
-    steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@08807647e7069bb48b6ef5acd8ec9567f424441b
-        with:
-          version: ${{ env.UV_VERSION }}
-          python-version: ${{ env.PYTHON_VERSION }}
-          enable-cache: true
-      - run: uv sync --locked --package shpiu-service-desk-backend --extra dev
-      - name: Verify migrations and bootstrap on PostgreSQL
-        working-directory: apps/service-desk/backend
-        run: |
-          ../../../.venv/bin/alembic upgrade head
-          ../../../.venv/bin/python scripts/bootstrap_identity.py
-          ../../../.venv/bin/python scripts/seed.py
-      - run: uv run --frozen --package shpiu-service-desk-backend --extra dev python -m pytest -q apps/service-desk/backend/tests/test_postgres_concurrency.py
-      - run: uv run --frozen --package shpiu-service-desk-backend --extra dev python -m pytest -q apps/service-desk/backend/tests/test_notification_outbox.py
-      - run: uv run --frozen --package shpiu-service-desk-backend --extra dev python -m pytest -q apps/service-desk/backend/tests/test_sla_worker.py
-      - run: uv run --frozen --package shpiu-service-desk-backend --extra dev python -m pytest -q apps/service-desk/backend/tests/test_stats.py apps/service-desk/backend/tests/test_workbench.py
-      - run: uv run --frozen --package shpiu-service-desk-backend --extra dev python -m pytest -q apps/service-desk/backend/tests/test_admin_access.py::test_last_active_service_desk_admin_is_protected
 
   frontend-tests:
     name: Frontend quality gates
@@ -588,7 +534,6 @@ jobs:
       needs.detect-changes.outputs.contracts == 'true' ||
       needs.detect-changes.outputs.access == 'true' ||
       needs.detect-changes.outputs.projects == 'true' ||
-      needs.detect-changes.outputs.service_desk == 'true' ||
       needs.detect-changes.outputs.modules == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -617,7 +562,6 @@ jobs:
       needs.detect-changes.outputs.infra == 'true' ||
       needs.detect-changes.outputs.access == 'true' ||
       needs.detect-changes.outputs.projects == 'true' ||
-      needs.detect-changes.outputs.service_desk == 'true' ||
       needs.detect-changes.outputs.modules == 'true' ||
       needs.detect-changes.outputs.frontend == 'true' ||
       needs.detect-changes.outputs.sdk == 'true'
@@ -631,8 +575,6 @@ jobs:
             dockerfile: apps/access-service/Dockerfile
           - name: projects-backend
             dockerfile: apps/projects/backend/Dockerfile
-          - name: service-desk-backend
-            dockerfile: apps/service-desk/backend/Dockerfile
           - name: platform-shell
             dockerfile: apps/platform-shell/Dockerfile
     steps:
@@ -676,7 +618,6 @@ jobs:
     if: >
       needs.detect-changes.outputs.infra == 'true' ||
       needs.detect-changes.outputs.projects == 'true' ||
-      needs.detect-changes.outputs.service_desk == 'true' ||
       needs.detect-changes.outputs.access == 'true' ||
       needs.detect-changes.outputs.sdk == 'true'
     runs-on: ubuntu-latest
@@ -684,7 +625,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        module: [projects, service-desk]
+        module: [projects]
     steps:
       - uses: actions/checkout@v4
       - name: Start affected module profile through the gateway
@@ -693,11 +634,7 @@ jobs:
         run: |
           curl --fail --retry 10 --retry-delay 2 http://127.0.0.1:5173/healthz
           docker compose exec -T access-service python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8002/health/ready', timeout=5)"
-          if [ "${{ matrix.module }}" = "projects" ]; then
-            docker compose exec -T projects-backend python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/ready', timeout=5)"
-          else
-            docker compose exec -T service-desk-backend python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/health/ready', timeout=5)"
-          fi
+          docker compose exec -T projects-backend python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/ready', timeout=5)"
       - name: Capture diagnostics
         if: always()
         run: |
@@ -748,7 +685,6 @@ jobs:
       needs.detect-changes.outputs.frontend == 'true' ||
       needs.detect-changes.outputs.access == 'true' ||
       needs.detect-changes.outputs.projects == 'true' ||
-      needs.detect-changes.outputs.service_desk == 'true' ||
       needs.detect-changes.outputs.sdk == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -767,16 +703,22 @@ jobs:
         run: ./dev.sh up
       - name: Record clean-stack health
         run: docker compose ps --all
-      - name: Verify repeatable up, reset, and seeded seven-container demo
+      - name: Verify repeatable up, reset, and seeded modular demo
         run: |
           check_demo() {
-            expected=$(printf '%s\n' postgres access-service projects-backend projects-worker service-desk-backend service-desk-worker platform-shell | sort)
+            services=(postgres access-service projects-backend projects-worker platform-shell)
+            for registration in apps/*/platform/registration.json; do
+              [ -f "$registration" ] || continue
+              module="$(basename "$(dirname "$(dirname "$registration")")")"
+              services+=("$module-backend")
+            done
+            expected=$(printf '%s\n' "${services[@]}" | sort)
             actual=$(docker compose ps --all --services | sort)
             if [ "$actual" != "$expected" ]; then
               printf 'Unexpected runtime services:\n%s\n' "$actual" >&2
               return 1
             fi
-            for spec in prom_access:prom_access:platform_users project_showcase:project_showcase:users service_desk:service_desk:service_desk_users; do
+            for spec in prom_access:prom_access:platform_users project_showcase:project_showcase:users; do
               IFS=: read -r owner database table <<< "$spec"
               count=$(docker compose exec -T postgres psql -At -U "$owner" -d "$database" -c "SELECT count(*) FROM $table")
               printf '%s: %s users\n' "$database" "$count"
@@ -795,7 +737,6 @@ jobs:
       - name: Run Playwright through the versioned gateway
         env:
           E2E_BASE_URL: http://127.0.0.1:5173
-          E2E_SERVICE_DESK_URL: http://127.0.0.1:5173/api/service-desk/v1
         run: npm run test:e2e --workspace=@prom/platform-shell
       - name: Capture Docker diagnostics
         if: always()

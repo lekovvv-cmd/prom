@@ -123,7 +123,7 @@ def test_generated_module_authorization_with_access_registration(tmp_path: Path,
         user_id="admin",
         permissions={"platform.admin"},
         session_version=1,
-        audiences=["projects", "service-desk"],
+        audiences=["projects"],
     )
     access_client = TestClient(access_app)
     registered = access_client.post(
@@ -151,7 +151,7 @@ def test_generated_module_authorization_with_access_registration(tmp_path: Path,
             user_id="employee",
             permissions=set(),
             session_version=1,
-            audiences=["projects", "service-desk", MODULE_ID],
+            audiences=["projects", MODULE_ID],
         )
         assert generated_client.get("/api/v1/me").status_code == 401
         assert generated_client.get(
@@ -185,7 +185,7 @@ def test_generated_module_authorization_with_access_registration(tmp_path: Path,
             user_id="employee",
             permissions={MODULE_PERMISSION},
             session_version=1,
-            audiences=["projects", "service-desk", MODULE_ID],
+            audiences=["projects", MODULE_ID],
         )
         assert generated_client.get(
             "/api/v1/me", headers={"Authorization": f"Bearer {wrong_issuer}"}
@@ -198,7 +198,7 @@ def test_generated_module_authorization_with_access_registration(tmp_path: Path,
             user_id="employee",
             permissions={MODULE_PERMISSION},
             session_version=1,
-            audiences=["projects", "service-desk", MODULE_ID],
+            audiences=["projects", MODULE_ID],
         )
         assert generated_client.get(
             "/api/v1/me", headers={"Authorization": f"Bearer {forged}"}
@@ -234,7 +234,7 @@ def test_generated_module_authorization_with_access_registration(tmp_path: Path,
             user_id="employee",
             permissions={MODULE_PERMISSION},
             session_version=2,
-            audiences=["projects", "service-desk", MODULE_ID],
+            audiences=["projects", MODULE_ID],
         )
         assert access_client.get(
             "/api/v1/me/modules",

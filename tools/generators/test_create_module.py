@@ -22,21 +22,12 @@ def _architecture_checker():
 def _workspace(root: Path) -> None:
     anchors = {
         "apps/platform-shell/src/app/modules/registry.ts": (
-            'import { serviceDeskManifest } from "../../../../service-desk/frontend/manifest";\n'
-            "export const platformModules = [\n  serviceDeskManifest,\n];\n"
+            "// Generated imports\nexport const platformModules = [\n  // Generated manifests\n];\n"
         ),
-        "apps/access-service/src/access_service/application/catalog.py": (
-            'MODULES = {\n    "service-desk": "Service Desk",\n}\n'
-            'PERMISSIONS = {\n    "platform.admin": "Platform administration",\n}\n'
-        ),
-        "apps/platform-shell/nginx.conf": (
-            "    set $service_desk_backend http://service-desk-backend:8001;\n"
-            "    location = /index.html {\n"
-        ),
-        "compose.yaml": ("services:\n  platform-shell:\nvolumes:\n  service_desk_storage:\n"),
-        "contracts/generated/package.json": (
-            '{"exports": {\n    "./service-desk": "./src/serviceDesk.ts"\n  }}\n'
-        ),
+        "apps/access-service/src/access_service/application/catalog.py": "MODULES = {}\n",
+        "apps/platform-shell/nginx.conf": "    # Generated routes\n",
+        "compose.yaml": "services:\n  # Generated services\n",
+        "contracts/generated/package.json": '{\n  "exports": {}\n}\n',
     }
     for relative, content in anchors.items():
         path = root / relative
@@ -83,12 +74,14 @@ def test_create_check_remove_restores_workspace(tmp_path: Path) -> None:
         tmp_path / "apps/audit-sample-module/backend/alembic/versions/0001_initial.py"
     ).is_file()
     assert (tmp_path / "apps/audit-sample-module/frontend/src/theme.css").is_file()
-    assert 'audit_sample_module:audit_sample_module@postgres:5432/audit_sample_module' in (
+    assert "audit_sample_module:audit_sample_module@postgres:5432/audit_sample_module" in (
         tmp_path / "compose.yaml"
     ).read_text(encoding="utf-8")
     assert "audit-sample-module-db:" not in (tmp_path / "compose.yaml").read_text(encoding="utf-8")
-    assert not (tmp_path / "apps/audit-sample-module/backend/src/audit_sample_module/platform_events.py").exists()
-    assert '"react-router-dom": "7.18.3"' in (
+    assert not (
+        tmp_path / "apps/audit-sample-module/backend/src/audit_sample_module/platform_events.py"
+    ).exists()
+    assert '"react-router-dom": "7.18.8"' in (
         tmp_path / "apps/audit-sample-module/frontend/package.json"
     ).read_text(encoding="utf-8")
     assert "[tool.deptry]" in (
@@ -151,3 +144,36 @@ def test_duplicate_module_is_rejected(tmp_path: Path) -> None:
     assert _run(tmp_path, "audit-sample-module").returncode == 0
     duplicate = _run(tmp_path, "audit-sample-module")
     assert duplicate.returncode != 0
+
+
+def test_two_modules_remove_in_either_order_and_rollback(tmp_path: Path) -> None:
+    for first, last in (("audit-sample", "room-sample"), ("room-sample", "audit-sample")):
+        _workspace(tmp_path)
+        before = _snapshot(tmp_path)
+        for module in ("audit-sample", "room-sample"):
+            result = _run(tmp_path, module)
+            assert result.returncode == 0, result.stderr
+        both = _snapshot(tmp_path)
+        assert _run(tmp_path, first, "--remove", failure=True).returncode != 0
+        assert _snapshot(tmp_path) == both
+        assert _run(tmp_path, first, "--remove").returncode == 0
+        assert _run(tmp_path, last, "--check").returncode == 0
+        for path in (
+            "compose.yaml",
+            "apps/platform-shell/nginx.conf",
+            "contracts/generated/package.json",
+            "apps/platform-shell/src/app/modules/registry.ts",
+        ):
+            content = (tmp_path / path).read_text(encoding="utf-8")
+            assert last in content and first not in content
+        assert _run(tmp_path, last, "--remove").returncode == 0
+        assert _snapshot(tmp_path) == before
+
+
+def test_rejects_stdlib_workspace_and_dependency_collisions(tmp_path: Path) -> None:
+    _workspace(tmp_path)
+    (tmp_path / "uv.lock").write_text('[[package]]\nname = "existing-lib"\n', encoding="utf-8")
+    before = _snapshot(tmp_path)
+    for name in ("json", "email", "class", "existing-lib", "platform-sdk", "project-showcase"):
+        assert _run(tmp_path, name).returncode != 0
+    assert _snapshot(tmp_path) == before
