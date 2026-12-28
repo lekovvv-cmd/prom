@@ -52,10 +52,9 @@ export async function attachScreenshot(
   testInfo: TestInfo,
   name: string,
 ) {
-  await testInfo.attach(name, {
-    body: await page.screenshot({ fullPage: true }),
-    contentType: "image/png",
-  });
+  const path = testInfo.outputPath(name + ".png");
+  await page.screenshot({ path, fullPage: true });
+  await testInfo.attach(name, { path, contentType: "image/png" });
 }
 
 export async function expectNoHorizontalOverflow(page: Page) {

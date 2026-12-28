@@ -738,6 +738,15 @@ jobs:
         env:
           E2E_BASE_URL: http://127.0.0.1:5173
         run: npm run test:e2e --workspace=@prom/platform-shell
+      - name: Keep responsive layout evidence
+        uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: responsive-layouts
+          path: |
+            apps/platform-shell/test-results/**/login.png
+            apps/platform-shell/test-results/**/projects.png
+          retention-days: 3
       - name: Capture Docker diagnostics
         if: always()
         run: |

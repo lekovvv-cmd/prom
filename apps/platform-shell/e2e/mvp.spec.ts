@@ -1,5 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
+import { watchPage } from "./helpers";
+
 function uniqueProjectTitle() {
   return `E2E проект ${Date.now()}`;
 }
@@ -47,6 +49,7 @@ async function addCustomCompetency(scope: Locator, value: string) {
 test("MVP flow: admin creates project, employee responds, admin updates status and stats", async ({
   page,
 }) => {
+  const diagnostics = watchPage(page);
   const projectTitle = uniqueProjectTitle();
   const responseName = `E2E Сотрудник ${Date.now()}`;
 
@@ -201,4 +204,37 @@ test("MVP flow: admin creates project, employee responds, admin updates status a
       name: new RegExp(`${escapeRegExp(projectTitle)}\\s+1`),
     }),
   ).toBeVisible();
+
+  await page.getByRole("link", { name: "Управление" }).click();
+  const projectRow = page.getByRole("row").filter({ hasText: projectTitle });
+  await projectRow.getByRole("button", { name: "Править" }).click();
+  const edit = page.getByRole("dialog", { name: "Редактировать проект" });
+  const description = "Проверка обновления описания проекта";
+  await edit.getByLabel("Краткое описание").fill(description);
+  await edit.getByRole("button", { name: "Сохранить" }).click();
+  await expect(edit).toBeHidden();
+  await expect(projectRow).toContainText(description);
+  await projectRow.getByRole("link", { name: "Открыть" }).click();
+  await page.locator('input[name="stage_title"]').fill("Подготовка материалов");
+  await page.getByRole("button", { name: "Добавить этап" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Подготовка материалов" }),
+  ).toBeVisible();
+  await page
+    .locator('select[name="task_stage"]')
+    .selectOption({ label: "Подготовка материалов" });
+  await page
+    .locator('input[name="task_title"]')
+    .fill("Сверить список участников");
+  await page.getByRole("button", { name: "Добавить задачу" }).click();
+  await expect(
+    page.locator(".task-card").filter({ hasText: "Сверить список участников" }),
+  ).toBeVisible();
+  await page.goto("/admin/projects");
+  page.once("dialog", (dialog) => dialog.accept());
+  await projectRow.getByRole("button", { name: "Архив", exact: true }).click();
+  await expect(projectRow).toHaveCount(0);
+  await page.getByRole("tab", { name: "Архив" }).click();
+  await expect(projectRow).toBeVisible();
+  diagnostics.assertClean();
 });
