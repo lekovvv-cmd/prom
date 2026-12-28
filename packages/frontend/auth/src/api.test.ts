@@ -19,12 +19,12 @@ describe("getPlatformAuthorization", () => {
   });
   it("uses a path relative to the versioned Access API base URL", async () => {
     accessRequest.mockResolvedValue({
-      modules: [{ id: "service-desk" }],
-      permissions: ["service_desk.access"],
+      modules: [{ id: "documents" }],
+      permissions: ["documents.access"],
     });
     await expect(getPlatformAuthorization()).resolves.toEqual({
-      modules: [{ id: "service-desk" }],
-      permissions: ["service_desk.access"],
+      modules: [{ id: "documents" }],
+      permissions: ["documents.access"],
     });
     expect(accessRequest).toHaveBeenCalledWith("/session");
   });
@@ -51,10 +51,8 @@ describe("getPlatformAuthorization", () => {
             department: null,
             position: null,
           },
-          modules: [
-            { id: "service-desk", permissions: ["service_desk.access"] },
-          ],
-          permissions: ["service_desk.access"],
+          modules: [{ id: "documents", permissions: ["documents.access"] }],
+          permissions: ["documents.access"],
         },
       },
     });
@@ -66,8 +64,8 @@ describe("getPlatformAuthorization", () => {
         department: null,
         position: null,
       },
-      modules: [{ id: "service-desk", permissions: ["service_desk.access"] }],
-      permissions: ["service_desk.access"],
+      modules: [{ id: "documents", permissions: ["documents.access"] }],
+      permissions: ["documents.access"],
     });
     expect(accessSetToken).toHaveBeenCalledWith("short-bearer");
   });
@@ -87,10 +85,10 @@ describe("platform authorization flags", () => {
   it("derives isAdmin from platform.admin and keeps permission checks generic", () => {
     const flags = createAuthFlags({
       modules: [],
-      permissions: ["platform.admin", "service_desk.access"],
+      permissions: ["platform.admin", "documents.access"],
     });
     expect(flags.isAdmin).toBe(true);
-    expect(flags.hasPermission("service_desk.access")).toBe(true);
+    expect(flags.hasPermission("documents.access")).toBe(true);
     expect(flags.hasPermission("missing.permission")).toBe(false);
   });
 });

@@ -1,11 +1,15 @@
-import type { PlatformModuleManifest } from "@prom/platform-contracts";
+import {
+  matchModule,
+  type PlatformModuleManifest,
+} from "@prom/platform-contracts";
 
 import { projectsManifest } from "../../../../projects/frontend/manifest";
-import { serviceDeskManifest } from "../../../../service-desk/frontend/manifest";
+
+// Generated imports
 
 export const platformModules: readonly PlatformModuleManifest[] = [
   projectsManifest,
-  serviceDeskManifest,
+  // Generated manifests
 ];
 
 export function getPlatformModule(
@@ -17,13 +21,5 @@ export function getPlatformModule(
 export function getPlatformModuleForPath(
   pathname: string,
 ): PlatformModuleManifest | undefined {
-  return platformModules
-    .flatMap((manifest) =>
-      manifest.routePrefixes.map((prefix) => ({ manifest, prefix })),
-    )
-    .filter(
-      ({ prefix }) => pathname === prefix || pathname.startsWith(`${prefix}/`),
-    )
-    .sort((left, right) => right.prefix.length - left.prefix.length)
-    .at(0)?.manifest;
+  return matchModule(platformModules, pathname);
 }

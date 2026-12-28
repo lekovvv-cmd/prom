@@ -1,4 +1,6 @@
 import { lazy, Suspense } from "react";
+import { useAuth } from "@prom/auth";
+import { Header } from "@prom/layout";
 import { Navigate, useLocation } from "react-router-dom";
 
 import {
@@ -41,6 +43,9 @@ function ModuleRoute({ moduleId }: { moduleId: string }) {
 
 export function AppRouter() {
   const location = useLocation();
+  const { isLoading, isAuthenticated, modules, isAdmin, hasPermission } =
+    useAuth();
+  if (isLoading) return <Spinner label="Проверяем авторизацию" />;
   if (location.pathname === "/") return <ModuleSelectorPage />;
   if (location.pathname === "/login")
     return (
@@ -50,7 +55,33 @@ export function AppRouter() {
     );
 
   const manifest = getPlatformModuleForPath(location.pathname);
+  if (manifest && !isAuthenticated && !manifest.publicEntry)
+    return (
+      <Navigate
+        replace
+        to={
+          "/login?next=" +
+          encodeURIComponent(location.pathname + location.search)
+        }
+      />
+    );
+  if (
+    manifest &&
+    isAuthenticated &&
+    (!modules.some((module) => module.id === manifest.id) ||
+      (!isAdmin && !manifest.requiredPermissions.every(hasPermission)))
+  ) {
+    return (
+      <>
+        <Header />
+        <main className="page">
+          <h1>Нет доступа к сервису «{manifest.title}»</h1>
+          <a href="/">Доступные сервисы</a>
+        </main>
+      </>
+    );
+  }
   if (manifest) return <ModuleRoute moduleId={manifest.id} />;
 
-  return <Navigate to={platformModules[0]?.basePath ?? "/"} replace />;
+  return <Navigate to="/" replace />;
 }

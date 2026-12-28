@@ -10,35 +10,33 @@ vi.mock("@prom/auth", () => ({
     logout: vi.fn(),
     modules: [
       { id: "projects", permissions: [] },
-      { id: "service-desk", permissions: [] },
+      { id: "reviews", permissions: [] },
     ],
     user: { email: "admin@utmn.ru", display_name: "Администратор" },
   }),
 }));
 
-import {
-  Header,
-  HeaderToolsProvider,
-  ServiceNavigationProvider,
-} from "./Header";
+import { Header, ServiceNavigationProvider } from "./Header";
 
 describe("Header", () => {
   it("derives the selected service from its registered route prefixes", () => {
     const html = renderToStaticMarkup(
-      <MemoryRouter initialEntries={["/admin/service-desk/access"]}>
+      <MemoryRouter initialEntries={["/admin/reviews/access"]}>
         <ServiceNavigationProvider
           services={[
             {
               id: "projects",
               title: "Проекты",
               basePath: "/projects",
+              navigation: [],
               routePrefixes: ["/projects", "/admin"],
             },
             {
-              id: "service-desk",
-              title: "Поддержка",
-              basePath: "/service-desk",
-              routePrefixes: ["/service-desk", "/admin/service-desk"],
+              id: "reviews",
+              title: "Проверки",
+              basePath: "/reviews",
+              navigation: [],
+              routePrefixes: ["/reviews", "/admin/reviews"],
             },
           ]}
         >
@@ -46,7 +44,7 @@ describe("Header", () => {
         </ServiceNavigationProvider>
       </MemoryRouter>,
     );
-    expect(html).toContain('aria-label="Сервисы: Поддержка"');
+    expect(html).toContain('aria-label="Сервисы: Проверки"');
     expect(html).not.toContain('class="module-switcher"');
   });
 
@@ -59,6 +57,7 @@ describe("Header", () => {
               id: "library",
               title: "Библиотека",
               basePath: "/library",
+              navigation: [],
               routePrefixes: ["/library"],
             },
           ]}
@@ -67,34 +66,40 @@ describe("Header", () => {
         </ServiceNavigationProvider>
       </MemoryRouter>,
     );
-    expect(html).toContain('aria-label="Сервисы: Все сервисы"');
+    expect(html).not.toContain("service-switcher");
     expect(html).not.toContain("Библиотека");
   });
 
-  it("shows Service Desk notifications to a Projects admin with Service Desk access", () => {
+  it("shows profile and navigation without a switcher for one service", () => {
     const html = renderToStaticMarkup(
       <MemoryRouter initialEntries={["/projects"]}>
-        <HeaderToolsProvider tools={<span>notification-center-for-admin</span>}>
+        <ServiceNavigationProvider
+          services={[
+            {
+              id: "projects",
+              title: "Проекты",
+              basePath: "/projects",
+              profilePath: "/profile",
+              routePrefixes: ["/projects"],
+              navigation: [{ id: "list", title: "Витрина", path: "/projects" }],
+            },
+          ]}
+        >
           <Header />
-        </HeaderToolsProvider>
+        </ServiceNavigationProvider>
       </MemoryRouter>,
     );
-
     expect(html).toContain('aria-label="Профиль: admin@utmn.ru"');
-    expect(html).toContain("notification-center-for-admin");
-    expect(html).not.toContain("contextual-counters");
+    expect(html).toContain("Витрина");
+    expect(html).not.toContain("service-switcher");
   });
-
-  it("shows only the UTMN brand outside product modules", () => {
+  it("allows logout outside product modules", () => {
     const html = renderToStaticMarkup(
-      <MemoryRouter initialEntries={["/"]}>
+      <MemoryRouter>
         <Header />
       </MemoryRouter>,
     );
-
     expect(html).toContain('alt="UTMN"');
-    expect(html).not.toContain("ШПИУ Проекты");
-    expect(html).not.toContain("ШПИУ Service Desk");
-    expect(html).not.toContain("notification-center-for-admin");
+    expect(html).toContain("Выйти");
   });
 });

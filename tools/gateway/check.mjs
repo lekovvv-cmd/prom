@@ -13,8 +13,6 @@ const requiredNginxFragments = [
   "rewrite ^/api/access/v1/(.*)$ /api/v1/$1 break;",
   "location /api/projects/v1/",
   "rewrite ^/api/projects/v1/(.*)$ /api/v1/$1 break;",
-  "location /api/service-desk/v1/",
-  "rewrite ^/api/service-desk/v1/(.*)$ /api/v1/$1 break;",
   "location = /healthz",
   "X-Request-ID $prom_request_id",
   "client_max_body_size",
@@ -49,7 +47,10 @@ if (missing.length > 0) {
 const exposedPorts = [...compose.matchAll(/^\s+ports:\s*\[(.+)\]\s*$/gm)].map(
   (match) => match[1],
 );
-if (exposedPorts.length !== 1 || !exposedPorts[0].includes("5173:80")) {
+if (
+  exposedPorts.length !== 1 ||
+  !exposedPorts[0].includes("${PLATFORM_PORT:-5173}:80")
+) {
   throw new Error(
     `Only the shell gateway may expose a host port; found: ${exposedPorts.join(", ")}`,
   );
@@ -57,7 +58,7 @@ if (exposedPorts.length !== 1 || !exposedPorts[0].includes("5173:80")) {
 
 if (
   nginx.includes("location /api/ {") ||
-  nginx.includes("location /service-desk-api/")
+  /^\s*location \/[^/]+-api\//m.test(nginx)
 ) {
   throw new Error("Legacy gateway aliases must not be exposed");
 }

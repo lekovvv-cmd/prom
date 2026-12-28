@@ -1,16 +1,6 @@
-import {
-  Archive,
-  BarChart3,
-  FileText,
-  FolderKanban,
-  LogIn,
-  LogOut,
-  MessageSquare,
-  Table2,
-  UserRound,
-  X,
-} from "lucide-react";
-import { createContext, useContext, useState, type ReactNode } from "react";
+import { LogIn, LogOut, UserRound, X } from "lucide-react";
+import { useState } from "react";
+import { matchModule } from "@prom/platform-contracts";
 import { NavLink, useLocation } from "react-router-dom";
 
 import { useAuth } from "@prom/auth";
@@ -20,54 +10,29 @@ import utmnLogo from "./assets/utmn-logo.png";
 import { ServiceSwitcher, useServiceNavigation } from "./ServiceSwitcher";
 export { ServiceNavigationProvider } from "./ServiceSwitcher";
 
-const HeaderToolsContext = createContext<ReactNode>(null);
-
-export function HeaderToolsProvider({
-  children,
-  tools,
-}: {
-  children: ReactNode;
-  tools: ReactNode;
-}) {
-  return (
-    <HeaderToolsContext.Provider value={tools}>
-      {children}
-    </HeaderToolsContext.Provider>
-  );
-}
-
 export function Header() {
   const { hasPermission, isAdmin, isAuthenticated, logout, modules, user } =
     useAuth();
-  const tools = useContext(HeaderToolsContext);
   const location = useLocation();
   const [openMenuPath, setOpenMenuPath] = useState<string | null>(null);
   const isMobileMenuOpen = openMenuPath === location.pathname;
-  const isServiceDeskRoute =
-    location.pathname.startsWith("/service-desk") ||
-    location.pathname.startsWith("/admin/service-desk");
-  const isProjectsRoute = [
-    "/projects",
-    "/my/projects",
-    "/my/responses",
-    "/admin/projects",
-    "/admin/responses",
-    "/admin/stats",
-  ].some(
-    (prefix) =>
-      location.pathname === prefix ||
-      location.pathname.startsWith(`${prefix}/`),
-  );
-  const isModuleRoute = isServiceDeskRoute || isProjectsRoute;
-  const moduleAccess = modules ?? [];
   const registeredServices = useServiceNavigation();
   const availableServices = isAuthenticated
     ? registeredServices.filter((service) =>
-        moduleAccess.some((module) => module.id === service.id),
+        modules.some((module) => module.id === service.id),
       )
     : registeredServices;
-  const canManageProjects =
-    hasPermission("projects.create") || hasPermission("projects.manage");
+  const current = matchModule(availableServices, location.pathname);
+  const profilePath = availableServices.find(
+    (service) => service.profilePath,
+  )?.profilePath;
+  const navigation =
+    current?.navigation.filter(
+      (item) =>
+        (!item.visible ||
+          item.visible({ isAuthenticated, isAdmin, hasPermission })) &&
+        (isAdmin || (item.requiredPermissions ?? []).every(hasPermission)),
+    ) ?? [];
 
   return (
     <header
@@ -75,112 +40,55 @@ export function Header() {
     >
       <div className="header-identity">
         <NavLink
-          className={isModuleRoute ? "brand" : "brand brand-standalone"}
+          className="brand"
           onClick={() => setOpenMenuPath(null)}
-          to={
-            isServiceDeskRoute
-              ? "/service-desk"
-              : isProjectsRoute
-                ? "/projects"
-                : "/"
-          }
+          to={current?.basePath ?? "/"}
         >
           <img className="brand-logo" src={utmnLogo} alt="UTMN" />
         </NavLink>
-        <ServiceSwitcher key={location.pathname} services={availableServices} />
+        {availableServices.length > 1 && (
+          <ServiceSwitcher
+            key={location.pathname}
+            services={availableServices}
+          />
+        )}
       </div>
-      {isModuleRoute ? (
+      {navigation.length > 0 ? (
         <nav
           id="header-navigation"
           className="main-nav"
           aria-label="Навигация"
           onClick={() => setOpenMenuPath(null)}
         >
-          {isServiceDeskRoute ? (
-            <>
-              <NavLink end to="/service-desk">
-                <Table2 size={15} aria-hidden="true" />
-                Каталог
-              </NavLink>
-              {isAuthenticated ? (
-                <NavLink to="/service-desk/my-tickets">
-                  <FileText size={15} aria-hidden="true" />
-                  Мои заявки
-                </NavLink>
-              ) : null}
-              {isAuthenticated ? (
-                <NavLink to="/service-desk/workbench">
-                  <Archive size={15} aria-hidden="true" />
-                  Рабочее место
-                </NavLink>
-              ) : null}
-            </>
-          ) : (
-            <>
-              <NavLink end to="/projects">
-                <FolderKanban size={15} aria-hidden="true" />
-                Витрина
-              </NavLink>
-              {isAuthenticated && !isAdmin ? (
-                <>
-                  <NavLink to="/my/projects">
-                    <FolderKanban size={15} aria-hidden="true" />
-                    Мои проекты
-                  </NavLink>
-                  <NavLink to="/my/responses">
-                    <MessageSquare size={15} aria-hidden="true" />
-                    Мои отклики
-                  </NavLink>
-                </>
-              ) : null}
-              {canManageProjects && (
-                <>
-                  <NavLink to="/admin/projects">
-                    <Table2 size={15} aria-hidden="true" />
-                    Управление
-                  </NavLink>
-                  <NavLink to="/admin/responses">
-                    <MessageSquare size={15} aria-hidden="true" />
-                    Отклики
-                  </NavLink>
-                </>
-              )}
-              {isAdmin && (
-                <NavLink to="/admin/stats">
-                  <BarChart3 size={15} aria-hidden="true" />
-                  Статистика
-                </NavLink>
-              )}
-            </>
-          )}
+          {navigation.map(({ id, title, path, icon: Icon }) => (
+            <NavLink key={id} end={path === current?.basePath} to={path}>
+              {Icon && <Icon size={15} aria-hidden="true" />}
+              {title}
+            </NavLink>
+          ))}
         </nav>
       ) : null}
-      {isModuleRoute ? (
-        <div className="header-tools">{isAuthenticated ? tools : null}</div>
-      ) : null}
-      {isModuleRoute ? (
+      {current || isAuthenticated ? (
         <div className="header-auth">
           <div className="header-auth-actions">
             {isAuthenticated ? (
               <>
-                <NavLink
-                  className="user-chip user-chip-link"
-                  to="/profile"
-                  aria-label={
-                    user?.email ? `Профиль: ${user.email}` : "Профиль"
-                  }
-                  onClick={() => setOpenMenuPath(null)}
-                >
-                  <UserRound size={15} />
-                  <span>
-                    {isServiceDeskRoute
-                      ? "Пользователь Service Desk"
-                      : isAdmin
-                        ? "Администратор платформы"
-                        : "Пользователь"}
-                  </span>
-                  <small>{user?.email}</small>
-                </NavLink>
+                {profilePath && (
+                  <NavLink
+                    className="user-chip user-chip-link"
+                    to={profilePath}
+                    aria-label={
+                      user?.email ? `Профиль: ${user.email}` : "Профиль"
+                    }
+                    onClick={() => setOpenMenuPath(null)}
+                  >
+                    <UserRound size={15} />
+                    <span>
+                      {isAdmin ? "Администратор платформы" : "Пользователь"}
+                    </span>
+                    <small>{user?.email}</small>
+                  </NavLink>
+                )}
                 <Button variant="ghost" aria-label="Выйти" onClick={logout}>
                   <LogOut size={16} />
                   Выйти
@@ -199,7 +107,7 @@ export function Header() {
           </div>
         </div>
       ) : null}
-      {isModuleRoute ? (
+      {navigation.length > 0 ? (
         <button
           className="mobile-menu-toggle"
           type="button"

@@ -35,10 +35,10 @@
   },
   "overrides": {
     "nanoid": "3.3.18",
-    "postcss": "8.5.26"
+    "postcss": "8.5.35"
   },
   "optionalDependencies": {
-    "@rolldown/binding-linux-x64-musl": "1.1.5",
+    "@rolldown/binding-linux-x64-musl": "1.6.0",
     "@tailwindcss/oxide-linux-x64-musl": "4.3.3"
   }
 }

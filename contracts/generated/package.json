@@ -5,7 +5,6 @@
   "type": "module",
   "exports": {
     "./access": "./src/access.ts",
-    "./projects": "./src/projects.ts",
-    "./service-desk": "./src/serviceDesk.ts"
+    "./projects": "./src/projects.ts"
   }
 }

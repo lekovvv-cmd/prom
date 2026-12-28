@@ -84,12 +84,6 @@
   border-radius: 0;
   color: var(--muted-strong);
 }
-.header-tools:empty {
-  display: none;
-}
-.header-tools > * {
-  max-width: 100%;
-}
 @media (max-width: 1700px) {
   .header-identity {
     grid-column: 1;
@@ -148,12 +142,6 @@
   }
   .main-nav a {
     min-height: 44px;
-  }
-  .header-tools {
-    grid-column: 1 / -1;
-    grid-row: 3;
-    justify-content: flex-start;
-    flex-wrap: wrap;
   }
   .header-auth {
     grid-column: 2;

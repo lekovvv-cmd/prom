@@ -9,13 +9,14 @@
     "./login.css": "./src/login.css"
   },
   "dependencies": {
+    "@prom/platform-contracts": "0.1.0",
     "@prom/auth": "0.1.0",
     "@prom/ui": "0.1.0",
     "lucide-react": "1.23.0"
   },
   "peerDependencies": {
     "react": "19.2.7",
-    "react-router-dom": "7.18.3"
+    "react-router-dom": "7.18.8"
   },
   "devDependencies": {
     "vitest": "4.1.9"

@@ -51,8 +51,7 @@ const contractEnvironment = Object.fromEntries(
       !(
         key.startsWith("ACCESS_") ||
         key.startsWith("PLATFORM_") ||
-        key.startsWith("PROJECTS_") ||
-        key.startsWith("SERVICE_DESK_")
+        key.startsWith("PROJECTS_")
       ),
   ),
 );
@@ -76,12 +75,6 @@ const services = [
     file: "projects.openapi.json",
     generatedFile: "projects.ts",
     cwd: resolve(root, "apps/projects/backend"),
-    bootstrap: "from app.main import app",
-  },
-  {
-    file: "service-desk.openapi.json",
-    generatedFile: "serviceDesk.ts",
-    cwd: resolve(root, "apps/service-desk/backend"),
     bootstrap: "from app.main import app",
   },
 ];

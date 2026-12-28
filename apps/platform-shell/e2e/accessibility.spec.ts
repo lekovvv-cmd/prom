@@ -14,12 +14,12 @@ async function expectNoSeriousAccessibilityViolations(page: Page) {
   expect(violations, JSON.stringify(violations, null, 2)).toEqual([]);
 }
 
-test("module selector and Projects have no serious automated accessibility violations", async ({
+test("login and Projects have no serious automated accessibility violations", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/login");
   await expect(
-    page.getByRole("heading", { name: "Выберите сервис" }),
+    page.getByRole("heading", { name: "Вход в PROM" }),
   ).toBeVisible();
   await expectNoSeriousAccessibilityViolations(page);
 
@@ -30,12 +30,10 @@ test("module selector and Projects have no serious automated accessibility viola
   await expectNoSeriousAccessibilityViolations(page);
 });
 
-test("Service Desk catalog has no serious automated accessibility violations", async ({
+test("profile has no serious automated accessibility violations", async ({
   page,
 }) => {
-  await loginAs(page, "Менеджер Service Desk", "/service-desk");
-  await expect(
-    page.getByRole("heading", { name: "Каталог Service Desk" }),
-  ).toBeVisible();
+  await loginAs(page, "Сотрудник", "/profile");
+  await expect(page.getByRole("heading", { name: "Профиль" })).toBeVisible();
   await expectNoSeriousAccessibilityViolations(page);
 });

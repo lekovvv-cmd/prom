@@ -20,19 +20,9 @@ const demoUsers = [
     description: "Управление проектами и отчётностью",
   },
   {
-    label: "Менеджер Service Desk",
-    email: "sd.manager@utmn.ru",
-    description: "каталог, заявки и рабочее место",
-  },
-  {
-    label: "Администратор Service Desk",
-    email: "sd.admin@utmn.ru",
-    description: "Каталог, настройки и заявки",
-  },
-  {
     label: "Администратор платформы",
     email: "admin@utmn.ru",
-    description: "Полный доступ к обоим модулям",
+    description: "Управление платформой и сервисами",
   },
 ];
 
@@ -62,10 +52,11 @@ export function LoginForm() {
       const target =
         next &&
         next.startsWith("/") &&
+        !next.includes("\\") &&
         !next.startsWith("//") &&
         !next.startsWith("/login")
           ? next
-          : "/projects";
+          : "/";
       navigate(target, { replace: true });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Не удалось войти");

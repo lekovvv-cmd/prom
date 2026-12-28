@@ -1,3 +1,4 @@
+import { matchModule } from "@prom/platform-contracts";
 import { describe, expect, it } from "vitest";
 
 import { getPlatformModuleForPath } from "./registry";
@@ -8,10 +9,6 @@ describe("getPlatformModuleForPath", () => {
     ["/projects/example", "projects"],
     ["/my/projects", "projects"],
     ["/admin/stats", "projects"],
-    ["/service-desk", "service-desk"],
-    ["/service-desk/my-tickets", "service-desk"],
-    ["/admin/service-desk", "service-desk"],
-    ["/admin/service-desk/sla", "service-desk"],
   ])("maps %s to the owning module", (pathname, moduleId) => {
     expect(getPlatformModuleForPath(pathname)?.id).toBe(moduleId);
   });
@@ -22,8 +19,8 @@ describe("getPlatformModuleForPath", () => {
   });
 
   it("prefers the most specific manifest prefix", () => {
-    expect(getPlatformModuleForPath("/admin/service-desk/access")?.id).toBe(
-      "service-desk",
-    );
+    const broad = { routePrefixes: ["/admin"] },
+      nested = { routePrefixes: ["/admin/review"] };
+    expect(matchModule([broad, nested], "/admin/review/item")).toBe(nested);
   });
 });

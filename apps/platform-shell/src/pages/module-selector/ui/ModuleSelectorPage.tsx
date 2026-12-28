@@ -1,28 +1,40 @@
-import { ArrowUp, FolderKanban, Table2 } from "lucide-react";
-import { Link } from "react-router-dom";
+import { ArrowUp, FolderKanban } from "lucide-react";
+import { Link, Navigate } from "react-router-dom";
 
 import { useAuth } from "@prom/auth";
 import { Header } from "@prom/layout";
 import { platformModules } from "../../../app/modules/registry";
 
-const moduleIcons = {
-  projects: FolderKanban,
-  "service-desk": Table2,
-};
-
-const moduleCardTitles = {
-  projects: "Проектный модуль",
-  "service-desk": "Service Desk",
-};
-
 export function ModuleSelectorPage() {
-  const { isAuthenticated, modules } = useAuth();
+  const { isAuthenticated, modules, isLoading } = useAuth();
   const availableModules = isAuthenticated
     ? platformModules.filter((manifest) =>
         modules.some((module) => module.id === manifest.id),
       )
     : platformModules;
 
+  if (isLoading) return null;
+  if (availableModules.length === 1) {
+    const target = availableModules[0].basePath;
+    return (
+      <Navigate
+        replace
+        to={
+          isAuthenticated ? target : "/login?next=" + encodeURIComponent(target)
+        }
+      />
+    );
+  }
+  if (!availableModules.length)
+    return (
+      <>
+        <Header />
+        <main className="page">
+          <h1>Нет доступных сервисов</h1>
+          <p>Обратитесь к администратору платформы для получения доступа.</p>
+        </main>
+      </>
+    );
   return (
     <>
       <Header />
@@ -38,9 +50,6 @@ export function ModuleSelectorPage() {
           </div>
           <div className="module-selector-grid">
             {availableModules.map((manifest) => {
-              const Icon =
-                moduleIcons[manifest.id as keyof typeof moduleIcons] ??
-                FolderKanban;
               const target = isAuthenticated
                 ? manifest.basePath
                 : `/login?next=${encodeURIComponent(manifest.basePath)}`;
@@ -51,14 +60,10 @@ export function ModuleSelectorPage() {
                   to={target}
                 >
                   <span className="module-selector-icon">
-                    <Icon size={28} aria-hidden="true" />
+                    <FolderKanban size={28} aria-hidden="true" />
                   </span>
                   <span className="module-selector-card-copy">
-                    <strong>
-                      {moduleCardTitles[
-                        manifest.id as keyof typeof moduleCardTitles
-                      ] ?? manifest.title}
-                    </strong>
+                    <strong>{manifest.title}</strong>
                     <span>{manifest.description}</span>
                   </span>
                   <ArrowUp size={20} aria-hidden="true" />

@@ -4,11 +4,12 @@ from __future__ import annotations
 
 import http.cookiejar
 import json
+import os
 import sys
 import urllib.error
 import urllib.request
 
-BASE = "http://127.0.0.1:5173/api/access/v1"
+BASE = os.getenv("E2E_BASE_URL", "http://127.0.0.1:5173") + "/api/access/v1"
 EMAIL = "employee@utmn.ru"
 
 

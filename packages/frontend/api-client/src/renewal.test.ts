@@ -77,7 +77,7 @@ describe("access token renewal", () => {
     );
 
     const results = await Promise.all(
-      Array.from({ length: 5 }, () => client.request("/tickets")),
+      Array.from({ length: 5 }, () => client.request("/items")),
     );
     expect(results).toEqual(Array.from({ length: 5 }, () => ({ ok: true })));
     expect(renew).toHaveBeenCalledTimes(1);
@@ -110,7 +110,7 @@ describe("access token renewal", () => {
       renew,
     );
     await expect(
-      client.request("/tickets", {
+      client.request("/items", {
         method: "POST",
         body: JSON.stringify({ name: "saved" }),
       }),

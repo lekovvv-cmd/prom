@@ -15,12 +15,8 @@ const temporaryDirectory = mkdtempSync(resolve(tmpdir(), "prom-contracts-"));
 const temporaryOpenApiDirectory = resolve(temporaryDirectory, "openapi");
 const temporaryGeneratedDirectory = resolve(temporaryDirectory, "generated");
 const expectedGeneratedDirectory = resolve(root, "contracts/generated/src");
-const expectedFiles = [
-  "access-service.openapi.json",
-  "projects.openapi.json",
-  "service-desk.openapi.json",
-];
-const expectedGeneratedFiles = ["access.ts", "projects.ts", "serviceDesk.ts"];
+const expectedFiles = ["access-service.openapi.json", "projects.openapi.json"];
+const expectedGeneratedFiles = ["access.ts", "projects.ts"];
 
 for (const entry of readdirSync(resolve(root, "apps"), {
   withFileTypes: true,

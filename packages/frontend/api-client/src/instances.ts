@@ -44,11 +44,6 @@ export const apiClient = createApiClient(
   authTokenStorage,
   renewAccessToken,
 );
-export const serviceDeskApiClient = createApiClient(
-  env.serviceDeskApiBaseUrl,
-  authTokenStorage,
-  renewAccessToken,
-);
 export const accessApiClient = createApiClient(
   env.accessApiBaseUrl,
   authTokenStorage,

@@ -1,3 +1,5 @@
+import { BarChart3, FolderKanban, MessageSquare, Table2 } from "lucide-react";
+import { canManageProjects } from "./entities/user/lib/projectPermissions";
 import type { PlatformModuleManifest } from "@prom/platform-contracts";
 
 export const projectsManifest: PlatformModuleManifest = {
@@ -17,18 +19,44 @@ export const projectsManifest: PlatformModuleManifest = {
   ],
   requiredPermissions: ["projects.access"],
   loadRoutes: () => import("./routes"),
+  profilePath: "/profile",
+  publicEntry: true,
   navigation: [
+    { id: "projects", title: "Витрина", path: "/projects", icon: FolderKanban },
     {
-      id: "projects",
-      title: "Проекты",
-      path: "/projects",
-      requiredPermissions: ["projects.access"],
-    },
-    {
-      id: "my-projects",
+      id: "mine",
       title: "Мои проекты",
       path: "/my/projects",
-      requiredPermissions: ["projects.access"],
+      icon: FolderKanban,
+      visible: ({ isAuthenticated, isAdmin }) => isAuthenticated && !isAdmin,
+    },
+    {
+      id: "responses",
+      title: "Мои отклики",
+      path: "/my/responses",
+      icon: MessageSquare,
+      visible: ({ isAuthenticated, isAdmin }) => isAuthenticated && !isAdmin,
+    },
+    {
+      id: "manage",
+      title: "Управление",
+      path: "/admin/projects",
+      icon: Table2,
+      visible: ({ hasPermission }) => canManageProjects(hasPermission),
+    },
+    {
+      id: "inbox",
+      title: "Отклики",
+      path: "/admin/responses",
+      icon: MessageSquare,
+      visible: ({ hasPermission }) => canManageProjects(hasPermission),
+    },
+    {
+      id: "stats",
+      title: "Статистика",
+      path: "/admin/stats",
+      icon: BarChart3,
+      requiredPermissions: ["platform.admin"],
     },
   ],
 };

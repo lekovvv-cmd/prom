@@ -21,22 +21,20 @@ test("employee session, profile, direct guards and logout stay consistent", asyn
     });
     return ((await response.json()) as { access_token: string }).access_token;
   });
-  const forbidden = await request.get(
-    "/api/service-desk/v1/admin/dictionaries",
-    {
-      headers: { Authorization: `Bearer ${token}` },
-    },
-  );
+  const forbidden = await request.get("/api/projects/v1/admin/stats", {
+    headers: { Authorization: `Bearer ${token}` },
+  });
   expect(forbidden.status()).toBe(403);
   await page.goto("/admin/projects");
   await expect(page).toHaveURL(/\/projects$/);
   await page.getByRole("button", { name: "Выйти" }).click();
+  await expect(page.getByRole("link", { name: "Войти" })).toBeVisible();
   await page.goto("/profile");
   await expect(page).toHaveURL(/\/login\?next=%2Fprofile$/);
   diagnostics.assertClean();
 });
 
-test("project manager keeps project management but no Service Desk access", async ({
+test("project manager keeps project management after reload", async ({
   page,
 }) => {
   await loginAs(page, "Руководитель проектов", "/admin/projects");
@@ -47,8 +45,5 @@ test("project manager keeps project management but no Service Desk access", asyn
   await expect(
     page.getByRole("button", { name: "Создать проект" }),
   ).toBeVisible();
-  await page.goto("/service-desk");
-  await expect(
-    page.getByText("У вашей учётной записи нет доступа к Service Desk."),
-  ).toBeVisible();
+  await expect(page.getByRole("link", { name: "Статистика" })).toHaveCount(0);
 });

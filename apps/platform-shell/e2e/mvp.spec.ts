@@ -12,7 +12,7 @@ async function loginAs(
   page: Page,
   roleLabel: "Администратор платформы" | "Сотрудник",
 ) {
-  await page.goto("/login");
+  await page.goto("/login?next=%2Fprojects");
   await page
     .getByRole("button", { name: new RegExp(roleLabel), exact: true })
     .click();

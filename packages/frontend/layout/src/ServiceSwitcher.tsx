@@ -9,12 +9,14 @@ import {
 } from "react";
 import { Link, useLocation } from "react-router-dom";
 
-export type ServiceNavigationItem = {
-  id: string;
-  title: string;
-  basePath: string;
-  routePrefixes: readonly string[];
-};
+import {
+  matchModule,
+  type PlatformModuleManifest,
+} from "@prom/platform-contracts";
+type ServiceNavigationItem = Pick<
+  PlatformModuleManifest,
+  "id" | "title" | "basePath" | "routePrefixes" | "profilePath" | "navigation"
+>;
 
 const ServiceNavigationContext = createContext<
   readonly ServiceNavigationItem[]
@@ -42,14 +44,7 @@ export function ServiceSwitcher({
   const [open, setOpen] = useState(false);
   const container = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
-  const current = services
-    .flatMap((service) =>
-      service.routePrefixes.map((prefix) => ({ service, prefix })),
-    )
-    .filter(
-      ({ prefix }) => pathname === prefix || pathname.startsWith(`${prefix}/`),
-    )
-    .sort((a, b) => b.prefix.length - a.prefix.length)[0]?.service;
+  const current = matchModule(services, pathname);
 
   useEffect(() => {
     if (!open) return;

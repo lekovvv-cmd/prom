@@ -22,12 +22,12 @@ describe("createApiClient", () => {
     );
     vi.stubGlobal("fetch", fetchMock);
 
-    const client = createApiClient("http://service-desk.local", tokenStorage);
+    const client = createApiClient("http://documents.local", tokenStorage);
     const response = await client.request<{ ok: boolean }>("/health/live");
 
     expect(response).toEqual({ ok: true });
     expect(fetchMock).toHaveBeenCalledWith(
-      "http://service-desk.local/health/live",
+      "http://documents.local/health/live",
       expect.any(Object),
     );
     const [, init] = fetchMock.mock.calls[0];
@@ -46,7 +46,7 @@ describe("createApiClient", () => {
     );
     vi.stubGlobal("fetch", fetchMock);
 
-    const client = createApiClient("http://service-desk.local", {
+    const client = createApiClient("http://documents.local", {
       getToken: () => null,
       setToken: vi.fn(),
     });
@@ -61,7 +61,7 @@ describe("createApiClient", () => {
       "fetch",
       vi.fn().mockRejectedValue(new TypeError("Failed to fetch")),
     );
-    const client = createApiClient("http://service-desk.local", {
+    const client = createApiClient("http://documents.local", {
       getToken: () => null,
       setToken: vi.fn(),
     });
@@ -90,7 +90,7 @@ describe("createApiClient", () => {
         ),
       ),
     );
-    const client = createApiClient("http://service-desk.local", {
+    const client = createApiClient("http://documents.local", {
       getToken: () => null,
       setToken: vi.fn(),
     });

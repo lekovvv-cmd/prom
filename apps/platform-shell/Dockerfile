@@ -5,13 +5,11 @@ COPY package.json package-lock.json ./
 COPY contracts/generated contracts/generated
 COPY packages/frontend packages/frontend
 COPY apps apps
-RUN npm ci
+RUN --mount=type=cache,target=/root/.npm npm ci --no-audit
 
 ARG VITE_API_BASE_URL=/api/projects/v1
-ARG VITE_SERVICE_DESK_API_BASE_URL=/api/service-desk/v1
 ARG VITE_ACCESS_API_BASE_URL=/api/access/v1
 ENV VITE_API_BASE_URL=$VITE_API_BASE_URL \
-    VITE_SERVICE_DESK_API_BASE_URL=$VITE_SERVICE_DESK_API_BASE_URL \
     VITE_ACCESS_API_BASE_URL=$VITE_ACCESS_API_BASE_URL
 RUN npm run build --workspace=@prom/platform-shell
 
