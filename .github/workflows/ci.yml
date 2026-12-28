@@ -728,6 +728,8 @@ jobs:
           check_demo
           ./dev.sh up
           check_demo
+          pwsh -NoProfile -File ./dev.ps1 up
+          check_demo
           ./dev.sh reset
           check_demo
           ./dev.sh up
