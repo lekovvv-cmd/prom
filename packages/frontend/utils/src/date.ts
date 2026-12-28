@@ -14,3 +14,10 @@ export function formatDateTime(value?: string | null) {
     timeStyle: "short",
   }).format(new Date(value));
 }
+
+export function formatPeriod(start?: string | null, end?: string | null) {
+  if (start && end) return `${formatDate(start)} — ${formatDate(end)}`;
+  if (end) return `До ${formatDate(end)}`;
+  if (start) return `С ${formatDate(start)}`;
+  return "Не указан";
+}

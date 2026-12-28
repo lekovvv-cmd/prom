@@ -159,3 +159,18 @@
   outline: 3px solid var(--focus-ring);
   outline-offset: 2px;
 }
+
+@media (max-width: 720px) {
+  .modal {
+    top: 0;
+    width: 100%;
+    max-height: 100dvh;
+    border-radius: 0;
+  }
+  .modal-content {
+    overscroll-behavior: contain;
+  }
+}
+.pagination {
+  margin-block: 18px;
+}

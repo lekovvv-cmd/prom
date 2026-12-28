@@ -47,7 +47,7 @@ html {
 body {
   margin: 0;
   min-width: 320px;
-  background: var(--c-116);
+  background: var(--surface-alt);
 }
 
 a {
@@ -81,5 +81,20 @@ button {
 
 body {
   color: var(--text);
-  background: var(--c-116);
+  background: var(--surface-alt);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent-dark);
+  outline-offset: 3px;
+}
+@media (min-width: 761px) {
+  html {
+    scroll-padding-top: 124px;
+  }
+}
+@media (min-width: 1181px) {
+  html {
+    scroll-padding-top: 84px;
+  }
 }

@@ -3,7 +3,7 @@
   grid-template-columns: minmax(0, 1fr);
   place-items: center;
   isolation: isolate;
-  min-height: calc(100vh - 66px);
+  min-height: calc(100dvh - 68px);
   padding: clamp(32px, 5vw, 64px) 24px;
 }
 

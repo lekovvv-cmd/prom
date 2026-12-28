@@ -36,6 +36,14 @@ export function Header() {
 
   return (
     <header
+      onKeyDown={(event) => {
+        if (event.key === "Escape" && isMobileMenuOpen) {
+          setOpenMenuPath(null);
+          event.currentTarget
+            .querySelector<HTMLButtonElement>(".mobile-menu-toggle")
+            ?.focus();
+        }
+      }}
       className={`app-header${isMobileMenuOpen ? " mobile-menu-open" : ""}`}
     >
       <div className="header-identity">
@@ -61,7 +69,7 @@ export function Header() {
           onClick={() => setOpenMenuPath(null)}
         >
           {navigation.map(({ id, title, path, icon: Icon }) => (
-            <NavLink key={id} end={path === current?.basePath} to={path}>
+            <NavLink key={id} end={path === "/"} to={path}>
               {Icon && <Icon size={15} aria-hidden="true" />}
               {title}
             </NavLink>
@@ -82,10 +90,8 @@ export function Header() {
                     }
                     onClick={() => setOpenMenuPath(null)}
                   >
-                    <UserRound size={15} />
-                    <span>
-                      {isAdmin ? "Администратор платформы" : "Пользователь"}
-                    </span>
+                    <UserRound size={18} />
+                    <span>{user?.display_name || "Профиль"}</span>
                     <small>{user?.email}</small>
                   </NavLink>
                 )}

@@ -73,6 +73,7 @@ export function AppRouter() {
   ) {
     return (
       <>
+        <title>Нет доступа · ШПИУ</title>
         <Header />
         <main className="page">
           <h1>Нет доступа к сервису «{manifest.title}»</h1>

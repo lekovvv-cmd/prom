@@ -63,7 +63,7 @@
 
 table {
   @apply w-full;
-  min-width: 840px;
+  min-width: 0;
   border-collapse: collapse;
 }
 
@@ -87,7 +87,7 @@ td {
   @apply text-sm;
 }
 
-td span {
+td > span:not(.badge) {
   @apply block;
   margin-top: 4px;
   color: var(--muted);
@@ -201,7 +201,7 @@ tbody tr:hover {
 }
 
 @media (max-width: 620px) {
-  .button {
+  .button:not(.modal-header .button, .pagination .button, .view-tabs .button) {
     @apply w-full;
   }
 }
@@ -213,20 +213,23 @@ tbody tr:hover {
 }
 
 .page {
-  width: min(1540px, calc(100% - 40px));
+  width: min(1440px, calc(100% - 40px));
   padding-top: 26px;
 }
 
 .page h1 {
-  font-size: clamp(30px, 3vw, 44px);
+  font-size: clamp(26px, 2.45vw, 36px);
+  overflow-wrap: anywhere;
+  letter-spacing: -0.025em;
   font-weight: 650;
-  line-height: 1.05;
+  line-height: 1.16;
 }
 
 .page-title-row {
-  @apply items-center;
   margin-bottom: 18px;
-  padding-bottom: 14px;
+  padding-bottom: 0;
+  border-bottom: none;
+  gap: 14px;
 }
 
 .button {
@@ -241,4 +244,45 @@ tbody tr:hover {
 .modal {
   @apply rounded-md;
   box-shadow: var(--shadow);
+}
+
+@media (max-width: 720px) {
+  .page-actions {
+    width: 100%;
+  }
+  .modal-header {
+    padding: 10px 14px;
+  }
+  .modal-header .button {
+    width: 40px;
+    padding: 0;
+    flex-shrink: 0;
+  }
+  .modal-content {
+    padding: 14px;
+  }
+  .field input,
+  .field textarea,
+  .field select {
+    font-size: 16px;
+    min-width: 0;
+  }
+  .field {
+    min-width: 0;
+  }
+  .button {
+    min-height: 42px;
+  }
+}
+.modal-content .form-panel h3 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 650;
+}
+.modal-content .form-panel > h3:not(:first-child) {
+  border-top: 1px solid var(--border);
+  padding-top: 14px;
+}
+.form-error {
+  overflow-wrap: anywhere;
 }

@@ -28,6 +28,7 @@ export function ModuleSelectorPage() {
   if (!availableModules.length)
     return (
       <>
+        <title>Нет доступных сервисов · ШПИУ</title>
         <Header />
         <main className="page">
           <h1>Нет доступных сервисов</h1>
@@ -38,6 +39,7 @@ export function ModuleSelectorPage() {
   return (
     <>
       <Header />
+      <title>Сервисы · ШПИУ</title>
       <main className="module-selector-page">
         <section
           className="module-selector"

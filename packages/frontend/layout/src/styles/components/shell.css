@@ -6,7 +6,7 @@
   grid-template-columns: minmax(270px, auto) 1fr auto;
   gap: 28px;
   align-items: stretch;
-  min-height: 78px;
+  min-height: 68px;
   padding: 0 34px;
   background: var(--c-147);
   border-bottom: 1px solid var(--border);
@@ -149,11 +149,11 @@
 .main-nav a {
   @apply relative inline-flex items-center;
   gap: 7px;
-  min-height: 78px;
+  min-height: 44px;
   padding: 0 12px;
   color: var(--muted-strong);
   @apply text-sm;
-  font-weight: 750;
+  font-weight: 580;
 }
 
 .main-nav a::after {
@@ -167,7 +167,7 @@
 }
 
 .main-nav a.active {
-  color: var(--c-002);
+  color: var(--accent-dark);
 }
 
 .main-nav a.active::after,
@@ -187,7 +187,7 @@
 }
 
 .user-chip {
-  max-width: 220px;
+  max-width: 265px;
   @apply overflow-hidden;
   color: var(--muted-strong);
   font-weight: 650;
@@ -198,7 +198,7 @@
 .user-chip-link {
   @apply grid;
   grid-template-columns: auto minmax(0, 1fr);
-  gap: 1px 7px;
+  gap: 2px 9px;
   @apply items-center;
   padding: 7px 9px;
   border: 1px solid transparent;

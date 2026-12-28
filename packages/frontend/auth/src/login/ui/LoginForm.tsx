@@ -30,7 +30,7 @@ export function LoginForm() {
   const navigate = useNavigate();
   const location = useLocation();
   const { login } = useAuth();
-  const [email, setEmail] = useState("admin@utmn.ru");
+  const [email, setEmail] = useState("employee@utmn.ru");
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -70,7 +70,7 @@ export function LoginForm() {
       <div className="login-form-heading">
         <h2>Выберите учётную запись</h2>
         <p>
-          Для демо используется код подтверждения <strong>000000</strong>.
+          Демо-код <strong>000000</strong> подставится автоматически.
         </p>
       </div>
       <div
@@ -87,7 +87,11 @@ export function LoginForm() {
                 ? "role-option role-option-active"
                 : "role-option"
             }
-            onClick={() => setEmail(user.email)}
+            disabled={isSubmitting}
+            onClick={() => {
+              setError(null);
+              setEmail(user.email);
+            }}
             aria-pressed={email === user.email}
           >
             <span className="role-option-title">{user.label}</span>
@@ -101,7 +105,11 @@ export function LoginForm() {
         name="email"
         type="email"
         value={email}
-        onChange={(event) => setEmail(event.target.value)}
+        disabled={isSubmitting}
+        onChange={(event) => {
+          setError(null);
+          setEmail(event.target.value);
+        }}
         placeholder="admin@utmn.ru"
         required
       />

@@ -4,7 +4,7 @@
   border: 1px solid var(--border);
   background: var(--c-116);
   gap: 7px;
-  padding: 16px;
+  padding: 12px;
   border-radius: 10px;
   color: var(--text);
   font: inherit;
@@ -44,7 +44,7 @@
 
 .login-form .role-option-email {
   color: var(--c-028);
-  font-size: 13px;
+  font-size: 12px;
   line-height: 1.35;
 }
 
@@ -84,7 +84,7 @@
 
 @media (max-width: 640px) {
   .login-page {
-    padding: 34px 16px 48px;
+    padding: 18px 16px 24px;
   }
 }
 
@@ -98,7 +98,7 @@
 
 @media (max-width: 640px) {
   .login-page .login-copy h1 {
-    font-size: 42px;
+    font-size: 32px;
   }
 }
 
@@ -110,6 +110,31 @@
 
 @media (max-width: 640px) {
   .login-form {
-    padding: 20px;
+    padding: 16px;
+  }
+}
+
+@media (max-width: 640px) {
+  .login-form .role-option-description {
+    display: none;
+  }
+  .login-form .role-option {
+    gap: 3px;
+    padding: 10px 12px;
+  }
+  .login-shell {
+    gap: 18px;
+  }
+  .login-copy {
+    gap: 8px;
+  }
+  .login-form-heading h2 {
+    font-size: 18px;
+  }
+  .login-form .role-option-title {
+    font-size: 15px;
+  }
+  .login-form {
+    gap: 12px;
   }
 }

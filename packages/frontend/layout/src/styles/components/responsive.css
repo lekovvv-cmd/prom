@@ -1,62 +1,3 @@
-@media (max-width: 760px) {
-  .brand {
-    grid-column: 1;
-    grid-row: 1;
-  }
-}
-
-@media (max-width: 760px) {
-  .header-auth {
-    display: contents;
-  }
-}
-
-@media (max-width: 760px) {
-  .header-auth-actions {
-    grid-column: 2;
-    grid-row: 1;
-    @apply min-w-0;
-    gap: 2px;
-  }
-}
-
-@media (max-width: 760px) {
-  .header-auth-actions .user-chip {
-    max-width: none;
-    padding: 8px;
-  }
-}
-
-@media (max-width: 760px) {
-  .header-auth-actions .user-chip span,
-  .header-auth-actions .user-chip small {
-    @apply hidden;
-  }
-}
-
-@media (max-width: 760px) {
-  .header-auth-actions > .button {
-    min-height: 36px;
-    padding: 8px;
-    font-size: 0;
-    gap: 0;
-  }
-}
-
-@media (max-width: 760px) {
-  .header-auth-actions > .button svg {
-    width: 18px;
-    height: 18px;
-  }
-}
-
-@media (max-width: 760px) {
-  .main-nav {
-    grid-column: 1 / -1;
-    grid-row: 4;
-  }
-}
-
 .mobile-menu-toggle {
   display: none;
 }
@@ -79,7 +20,23 @@
     height: 48px;
   }
 
+  .header-auth {
+    display: contents;
+  }
+  .user-chip-link span,
+  .user-chip-link small {
+    display: none;
+  }
+  .header-auth-actions > .button {
+    font-size: 0;
+    gap: 0;
+  }
+  .header-auth-actions svg {
+    width: 19px;
+    height: 19px;
+  }
   .header-auth-actions {
+    gap: 4px;
     grid-column: 2;
     grid-row: 1;
     min-width: 0;
@@ -125,7 +82,7 @@
     display: flex;
     grid-column: 1 / -1;
     grid-row: 2;
-    flex-direction: column;
+    flex-flow: column nowrap;
     align-items: stretch;
     gap: 2px;
     width: 100%;

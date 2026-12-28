@@ -8,15 +8,13 @@ import { Link } from "react-router-dom";
 export function LoginPage() {
   return (
     <>
+      <title>Вход в PROM · ШПИУ</title>
       <Header />
       <main className="login-page">
         <section className="login-shell" aria-labelledby="login-title">
           <div className="login-copy">
             <h1 id="login-title">Вход в PROM</h1>
-            <p>
-              Выберите демонстрационную роль или введите корпоративный адрес
-              электронной почты.
-            </p>
+            <p>Выберите роль для демо или введите университетскую почту.</p>
             {platformModules.length > 1 && (
               <Link className="button button-secondary" to="/">
                 Выбрать сервис
