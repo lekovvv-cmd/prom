@@ -48,6 +48,17 @@ test("mobile tables expose actions and counts without panning", async ({
   const open = page.getByRole("link", { name: "Открыть", exact: true }).first();
   await expect(open).toBeInViewport();
   await open.click();
+  const panel = page.locator(".project-tasks-panel");
+  const addTask = panel.getByRole("button", { name: "Добавить задачу" });
+  await expect(addTask).toBeVisible();
+  for (const width of [360, 820, 1181, 1280, 1366, 1440]) {
+    await page.setViewportSize({ width, height: 800 });
+    await addTask.click({ trial: true });
+    expect(
+      await panel.evaluate((node) => node.scrollWidth - node.clientWidth),
+    ).toBeLessThanOrEqual(1);
+  }
+  await page.setViewportSize({ width: 360, height: 800 });
   await page
     .getByRole("link", { name: "Подбор сотрудников", exact: true })
     .click();

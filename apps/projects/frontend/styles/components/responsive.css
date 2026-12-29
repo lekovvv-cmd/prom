@@ -187,15 +187,6 @@
   .project-management-metrics {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-
-  .task-stage-form,
-  .task-create-form {
-    grid-template-columns: 1fr 1fr;
-  }
-
-  .task-create-form .field:has(textarea) {
-    grid-column: 1 / -1;
-  }
 }
 
 @media (max-width: 720px) {
@@ -207,8 +198,6 @@
   .report-admin-form,
   .report-list-item,
   .project-management-metrics,
-  .task-stage-form,
-  .task-create-form,
   .task-meta {
     grid-template-columns: 1fr;
   }
@@ -246,9 +235,7 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .competency-block-editor-head,
-  .candidate-row,
-  .task-stage-form,
-  .task-create-form {
+  .candidate-row {
     grid-template-columns: minmax(0, 1fr);
   }
 }
