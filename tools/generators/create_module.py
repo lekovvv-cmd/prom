@@ -490,7 +490,7 @@ export const {variable}Manifest: PlatformModuleManifest = {{
             f"""
 import {{ Route, Routes }} from "react-router-dom";
 import {{ {component}Page }} from "./src/{component}Page";
-import "./src/theme.css";
+import "@prom/ui/styles.css";
 
 export default function {component}Routes() {{
   return (
@@ -506,6 +506,7 @@ export default function {component}Routes() {{
 import {{ useEffect, useState }} from "react";
 
 import {{ Header }} from "@prom/layout";
+import {{ Card }} from "@prom/ui/Card";
 import {{ PageLayout }} from "@prom/ui/PageLayout";
 import {{ {variable}Api }} from "../api/client";
 import {{ {variable}QueryKeys }} from "../api/queryKeys";
@@ -523,15 +524,22 @@ export function {component}Page() {{
 
   return (
     <>
-    <Header />
-    <PageLayout title="{component}" subtitle="Module scaffold is ready.">
-      <p
-        className="text-slate-600"
-        data-query-key={{String({variable}QueryKeys.root[0])}}
-      >
-        {{failed ? "Module API unavailable" : moduleId ? `Connected to ${{moduleId}}.` : "Connecting to module API…"}}
-      </p>
-    </PageLayout>
+      <Header />
+      <PageLayout title="{component}">
+        <Card>
+          <p
+            role={{failed ? "alert" : "status"}}
+            className={{failed ? "form-error" : "muted"}}
+            data-query-key={{String({variable}QueryKeys.root[0])}}
+          >
+            {{failed
+              ? "Не удалось подключиться к сервису. Обновите страницу."
+              : moduleId
+                ? `Сервис ${{moduleId}} подключён.`
+                : "Проверяем подключение…"}}
+          </p>
+        </Card>
+      </PageLayout>
     </>
   );
 }}
@@ -547,9 +555,6 @@ describe("{component}Page", () => {{
     expect({component}Page).toBeTypeOf("function"));
 }});
 """
-        ),
-        module / "frontend" / "src" / "theme.css": (
-            '@import "tailwindcss";\n@theme {\n  --color-brand-600: #2563eb;\n}\n'
         ),
         module / "frontend" / "api" / "client.ts": _render(
             f"""

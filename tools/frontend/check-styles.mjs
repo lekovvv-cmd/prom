@@ -69,7 +69,7 @@ for (const path of cssFiles) {
   const lines = content.split(/\r?\n/).length;
   const relativePath = relative(root, path).replaceAll("\\", "/");
   const isGlobal = path === globalPath;
-  const isTokenLayer = /(?:theme|tokens)\.css$/.test(relativePath);
+  const isTokenLayer = relativePath === "packages/frontend/ui/src/tokens.css";
   totalLines += lines;
   totalBytes += statSync(path).size;
   if (lines > largest.lines) largest = { path: relativePath, lines };
@@ -84,7 +84,7 @@ for (const path of cssFiles) {
   rawColors += colors.length;
   if (colors.length && !isTokenLayer) {
     violations.push(
-      `${relativePath}: ${colors.length} raw colors outside theme/tokens`,
+      `${relativePath}: ${colors.length} raw colors outside shared tokens`,
     );
   }
   const important = content.match(/!important\b/g) ?? [];
@@ -95,6 +95,13 @@ for (const path of cssFiles) {
     );
   }
   if (/^apps\/[^/]+\/frontend\//.test(relativePath)) {
+    if (
+      /(?:^|[\s,]):root\b|@theme\b|@import\s+["']tailwindcss["']/m.test(content)
+    ) {
+      violations.push(
+        `${relativePath}: modules must inherit the platform theme`,
+      );
+    }
     const forbidden = content.match(
       /(?:^|\})\s*\.(?:button|card|modal)(?=[\s,:>{\[])/gm,
     );
@@ -108,6 +115,54 @@ for (const path of cssFiles) {
     classNames.add(match[1]);
   }
 }
+
+// Keep the published palette and the actual component colors in sync.
+const tokens = readFileSync(
+  resolve(root, "packages/frontend/ui/src/tokens.css"),
+  "utf8",
+);
+const guide = readFileSync(resolve(root, "docs/design-system.md"), "utf8");
+const palette = new Map(
+  [...tokens.matchAll(/--([\w-]+):\s*(#[\da-f]{6});/gi)].map(
+    ([, name, color]) => [name, color.toUpperCase()],
+  ),
+);
+for (const [, name, hex] of guide.matchAll(
+  /\`--([\w-]+)\`\s*\|\s*(#[\da-f]{6})/gi,
+)) {
+  if (palette.get(name) !== hex.toUpperCase())
+    violations.push(`Design guide mismatch for --${name}`);
+}
+
+function luminance(name) {
+  const color = palette.get(name);
+  if (!color) throw new Error(`Missing design color --${name}`);
+  const [r, g, b] = color
+    .slice(1)
+    .match(/../g)
+    .map((pair) => {
+      const v = parseInt(pair, 16) / 255;
+      return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+    });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+function requireContrast(a, b, minimum = 4.5) {
+  const x = luminance(a) + 0.05,
+    y = luminance(b) + 0.05;
+  const ratio = Math.max(x, y) / Math.min(x, y);
+  if (ratio < minimum)
+    violations.push(
+      `--${a} on --${b}: ${ratio.toFixed(2)} contrast below ${minimum}`,
+    );
+}
+for (const bg of ["surface", "surface-alt", "accent-soft"]) {
+  for (const name of ["text", "muted", "accent-dark", "action-hover"])
+    requireContrast(name, bg);
+  requireContrast("border-strong", bg, 3);
+}
+for (const name of ["info", "success", "warning", "danger"])
+  requireContrast(name, name + "-soft");
+requireContrast("danger", "surface");
 
 const globalCss = readFileSync(globalPath, "utf8");
 if (!globalCss.startsWith('@import "tailwindcss";')) {

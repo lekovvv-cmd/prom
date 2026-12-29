@@ -73,7 +73,11 @@ def test_create_check_remove_restores_workspace(tmp_path: Path) -> None:
     assert (
         tmp_path / "apps/audit-sample-module/backend/alembic/versions/0001_initial.py"
     ).is_file()
-    assert (tmp_path / "apps/audit-sample-module/frontend/src/theme.css").is_file()
+    frontend = tmp_path / "apps/audit-sample-module/frontend"
+    assert not (frontend / "src/theme.css").exists()
+    assert "@prom/ui/styles.css" in (frontend / "routes.tsx").read_text(encoding="utf-8")
+    page = next((frontend / "src").glob("*Page.tsx")).read_text(encoding="utf-8")
+    assert "@prom/ui/Card" in page and "@prom/ui/PageLayout" in page
     assert "audit_sample_module:audit_sample_module@postgres:5432/audit_sample_module" in (
         tmp_path / "compose.yaml"
     ).read_text(encoding="utf-8")
