@@ -1,0 +1,60 @@
+/* Shared by the platform and all modules. See docs/design-system.md. */
+:root {
+  --accent: #00aeef;
+  --accent-dark: #00658c;
+  --action-hover: #004e70;
+  --accent-soft: #e2f5fd;
+  --text: #101b30;
+  --muted: #4e6078;
+  --muted-strong: #293951;
+  --surface: #ffffff;
+  --surface-alt: #f2f6fb;
+  --surface-strong: #edf1f6;
+  --border: #d9e3ee;
+  --border-strong: #78899e;
+  --info: #214f9b;
+  --info-soft: #eaf1ff;
+  --success: #126039;
+  --success-soft: #e6f6eb;
+  --warning: #794300;
+  --warning-soft: #fff3d8;
+  --danger: #a3211a;
+  --danger-soft: #feeeec;
+  --overlay: #101b306b;
+  --focus-ring: #00658c30;
+  --accent-line: #00aeef55;
+  --shadow: 0 2px 4px #10254504, 0 6px 16px #10254508;
+  --shadow-raised: 0 8px 26px #10254516;
+  --font-heading: "Fira Sans", "Segoe UI", sans-serif;
+  --font-body: "Roboto Variable", Roboto, system-ui, sans-serif;
+  --type-title: clamp(1.625rem, 2.6vw, 2.25rem);
+  --type-heading: 1.25rem;
+  --type-body: 1rem;
+  --type-label: 0.875rem;
+  --type-small: 0.8125rem;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --control-height: 44px;
+  --radius-control: 10px;
+  --radius-panel: 16px;
+  --panel-padding: var(--space-5);
+  --content-width: 1440px;
+  --gutter: clamp(20px, 3vw, 48px);
+  --motion: 150ms;
+}
+@media (max-width: 720px) {
+  :root {
+    --gutter: 12px;
+    --panel-padding: 14px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion: 0ms;
+  }
+}

@@ -1,5 +1,8 @@
 # Frontend architecture
 
+[Дизайн-система ШПИУ](../design-system.md) · Общие правила для ПРОМ и новых модулей.
+
+
 `apps/platform-shell` owns global providers, platform routes, error/loading
 states, and the module registry. Product manifests live in their product
 directories and are loaded with `React.lazy`; the shell never eagerly imports
