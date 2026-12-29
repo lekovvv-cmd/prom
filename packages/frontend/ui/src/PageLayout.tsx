@@ -6,11 +6,13 @@ import { keepShortRussianWords } from "./typography";
 export function PageLayout({
   title,
   subtitle,
+  summary,
   actions,
   backLink,
   children,
 }: {
   title: string;
+  summary?: React.ReactNode;
   subtitle?: React.ReactNode;
   actions?: React.ReactNode;
   backLink?: { to: string; label: string };
@@ -33,7 +35,14 @@ export function PageLayout({
         )}
         <div className="page-title-row">
           <div>
-            <h1>{title}</h1>
+            <div className="page-heading">
+              <h1>{title}</h1>
+              {summary != null && (
+                <span className="page-summary" role="status">
+                  {summary}
+                </span>
+              )}
+            </div>
             {subtitle && (
               <p>
                 {typeof subtitle === "string"

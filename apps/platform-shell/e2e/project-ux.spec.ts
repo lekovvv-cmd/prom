@@ -41,6 +41,10 @@ test("mobile tables expose actions and counts without panning", async ({
   const diagnostics = watchPage(page);
   await page.setViewportSize({ width: 360, height: 800 });
   await loginAs(page, "Администратор платформы", "/admin/projects");
+  const profile = page.locator(".user-chip-link");
+  await expect(profile).toHaveCSS("width", "44px");
+  await expect(profile.locator("svg")).toHaveCSS("width", "36px");
+  await expect(profile.locator("svg")).toHaveCSS("height", "36px");
   const open = page.getByRole("link", { name: "Открыть", exact: true }).first();
   await expect(open).toBeInViewport();
   await open.click();

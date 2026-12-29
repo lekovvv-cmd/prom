@@ -4,13 +4,13 @@
 }
 
 .form-success-card strong {
-  color: var(--c-011);
+  color: var(--success);
   @apply text-base;
   line-height: 1.2;
 }
 
 .form-success-card span {
-  color: var(--c-022);
+  color: var(--success);
   @apply text-sm;
   line-height: 1.45;
   font-weight: 650;
@@ -28,18 +28,18 @@
   color: var(--muted-strong);
   @apply text-xs;
   font-weight: 800;
-  text-transform: uppercase;
+  text-transform: none;
 }
 
 .table-link {
-  color: var(--c-004);
+  color: var(--action-hover);
   font-weight: 720;
   text-decoration: none;
 }
 
 .table-link:hover,
 .table-link:focus-visible {
-  color: var(--c-002);
+  color: var(--text);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
@@ -59,12 +59,12 @@
 .metric-card span {
   color: var(--muted);
   @apply text-xs;
-  font-weight: 850;
-  text-transform: uppercase;
+  font-weight: 600;
+  text-transform: none;
 }
 
 .metric-card strong {
-  color: var(--c-002);
+  color: var(--text);
   font-size: 38px;
   line-height: 1;
 }
@@ -80,9 +80,9 @@
 }
 
 .chip {
-  border: 1px solid var(--border);
+  border: 1px solid transparent;
   @apply rounded-full;
-  background: var(--c-116);
+  background: var(--surface-strong);
   color: var(--muted-strong);
 }
 
@@ -92,8 +92,8 @@
   min-height: 28px;
   padding: 0 10px;
   cursor: default;
-  @apply text-xs;
-  font-weight: 520;
+  font-size: var(--type-small);
+  font-weight: 450;
 }
 
 button.chip {
@@ -102,14 +102,14 @@ button.chip {
 
 .chip small {
   color: var(--muted);
-  font-size: 11px;
+  font-size: var(--type-small);
   font-weight: 450;
 }
 
 .chip-selected {
-  color: var(--c-003);
+  color: var(--action-hover);
   background: var(--accent-soft);
-  border-color: var(--c-129);
+  border-color: var(--accent-line);
 }
 
 .filter-chips,
@@ -125,7 +125,7 @@ button.chip {
   padding: 12px;
   border: 1px solid var(--border);
   @apply rounded-md;
-  background: var(--c-108);
+  background: var(--surface-alt);
 }
 
 .competency-blocks-editor,
@@ -144,7 +144,7 @@ button.chip {
   padding: 12px;
   border: 1px solid var(--border);
   @apply rounded-md;
-  background: var(--c-116);
+  background: var(--surface);
 }
 
 .competency-block-editor-head {
@@ -159,7 +159,7 @@ button.chip {
   padding: 12px;
   border: 1px solid var(--border);
   @apply rounded-md;
-  background: var(--c-108);
+  background: var(--surface-alt);
 }
 
 .competency-coverage-head {
@@ -177,7 +177,7 @@ button.chip {
     padding: 10px;
   }
   .metric-card span {
-    font-size: 11px;
+    font-size: var(--type-small);
     overflow-wrap: anywhere;
   }
   .metric-card strong {

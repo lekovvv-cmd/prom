@@ -6,7 +6,7 @@
   background: var(--surface);
   box-shadow: var(--shadow);
   transform: translateX(2px);
-  transition: transform 0.15s ease;
+  transition: transform var(--motion) ease;
 }
 
 .switch-thumb[data-state="checked"] {
@@ -46,7 +46,7 @@
   @apply flex items-center justify-between gap-3;
   min-height: 34px;
   padding: 7px 9px;
-  border-radius: 5px;
+  border-radius: var(--radius-control);
   outline: none;
   @apply cursor-pointer;
 }
@@ -69,7 +69,7 @@
   min-width: 180px;
   padding: 8px 11px;
   border: 1px solid var(--border);
-  border-radius: 5px;
+  border-radius: var(--radius-control);
   color: var(--text);
   background: var(--surface);
 }

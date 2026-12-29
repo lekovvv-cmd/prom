@@ -1,6 +1,6 @@
 .user-chip-link:hover,
 .user-chip-link.active {
-  border-color: var(--c-126);
+  border-color: var(--accent-line);
   background: var(--accent-soft);
 }
 

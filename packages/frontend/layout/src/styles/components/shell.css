@@ -8,9 +8,9 @@
   align-items: stretch;
   min-height: 68px;
   padding: 0 34px;
-  background: var(--c-147);
+  background: var(--surface);
   border-bottom: 1px solid var(--border);
-  backdrop-filter: blur(14px);
+  box-shadow: var(--shadow);
 }
 
 .module-selector-page {
@@ -67,17 +67,17 @@
   background: var(--surface);
   box-shadow: var(--shadow);
   transition:
-    border-color 0.16s ease,
-    transform 0.16s ease,
-    box-shadow 0.16s ease;
+    border-color var(--motion) ease,
+    transform var(--motion) ease,
+    box-shadow var(--motion) ease;
 }
 
 .module-selector-card:hover,
 .module-selector-card:focus-visible {
   border-color: var(--accent);
-  box-shadow: 0 18px 36px var(--c-138);
+  box-shadow: var(--shadow-raised);
   transform: translateY(-2px);
-  outline: none;
+  outline-color: var(--accent-dark);
 }
 
 .module-selector-icon {
@@ -152,8 +152,8 @@
   min-height: 44px;
   padding: 0 12px;
   color: var(--muted-strong);
-  @apply text-sm;
-  font-weight: 580;
+  font-size: 15px;
+  font-weight: 450;
 }
 
 .main-nav a::after {
@@ -167,6 +167,7 @@
 }
 
 .main-nav a.active {
+  font-weight: 600;
   color: var(--accent-dark);
 }
 
@@ -207,5 +208,10 @@
 
 .user-chip-link svg {
   grid-row: 1 / span 2;
+  width: 36px;
+  height: 36px;
+  padding: 8px;
+  background: var(--accent-soft);
+  border-radius: 50%;
   color: var(--accent-dark);
 }

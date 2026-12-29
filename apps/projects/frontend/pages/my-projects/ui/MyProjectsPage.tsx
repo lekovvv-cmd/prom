@@ -39,7 +39,16 @@ export function MyProjectsPage() {
   return (
     <>
       <Header />
-      <PageLayout title="Мои проекты">
+      <PageLayout
+        title="Мои проекты"
+        summary={
+          projectsQuery.data && (
+            <>
+              <strong>{total}</strong> {projectCountLabel(total)}{" "}
+            </>
+          )
+        }
+      >
         <div className="filters my-projects-filters">
           <Input
             label="Поиск"
@@ -104,12 +113,6 @@ export function MyProjectsPage() {
           />
         ) : (
           <section className="project-stream my-projects-stream">
-            <div className="stream-toolbar">
-              <div>
-                <strong>{total}</strong>
-                <span>{projectCountLabel(total)}</span>
-              </div>
-            </div>
             <div className="project-list">
               {projects.map((project) => (
                 <ProjectCard

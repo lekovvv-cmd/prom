@@ -31,7 +31,7 @@
     font-size: 0;
     gap: 0;
   }
-  .header-auth-actions svg {
+  .header-auth-actions > .button svg {
     width: 19px;
     height: 19px;
   }
@@ -46,10 +46,11 @@
   .header-auth-actions .user-chip,
   .header-auth-actions > .button {
     display: inline-flex;
+    flex: 0 0 var(--control-height);
     align-items: center;
     justify-content: center;
-    width: 40px;
-    height: 40px;
+    width: var(--control-height);
+    height: var(--control-height);
     padding: 0;
   }
 
@@ -58,8 +59,8 @@
     grid-column: 3;
     grid-row: 1;
     place-items: center;
-    width: 40px;
-    height: 40px;
+    width: var(--control-height);
+    height: var(--control-height);
     align-self: center;
     padding: 0;
     border: 1px solid var(--border);
@@ -70,7 +71,7 @@
   }
 
   .mobile-menu-toggle:focus-visible {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--accent-dark);
     outline-offset: 2px;
   }
 
@@ -97,7 +98,7 @@
 
   .app-header.mobile-menu-open .main-nav a {
     width: 100%;
-    min-height: 42px;
+    min-height: var(--control-height);
     padding: 8px 12px;
     border-radius: 9px;
     white-space: normal;

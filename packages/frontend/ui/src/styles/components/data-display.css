@@ -1,19 +1,9 @@
-.card,
-.form-panel {
-  padding: 14px;
-}
-
-.badge {
-  min-height: 22px;
-  font-weight: 620;
-}
-
 .file-input {
   @apply grid gap-2;
   padding: 12px;
   border: 1px dashed var(--border-strong);
   @apply rounded-md;
-  background: var(--c-108);
+  background: var(--surface-alt);
 }
 
 .file-input-trigger {
@@ -23,22 +13,22 @@
   @apply items-center;
   min-height: 48px;
   padding: 10px 12px;
-  border: 1px solid var(--c-128);
+  border: 1px solid var(--accent-line);
   border-radius: 5px;
-  background: var(--c-116);
-  color: var(--c-003);
+  background: var(--surface);
+  color: var(--action-hover);
   @apply cursor-pointer;
   transition:
-    border-color 0.15s ease,
-    box-shadow 0.15s ease,
-    background 0.15s ease;
+    border-color var(--motion) ease,
+    box-shadow var(--motion) ease,
+    background var(--motion) ease;
 }
 
 .file-input-trigger:hover,
 .file-input-trigger:focus-within {
   border-color: var(--accent);
   background: var(--accent-soft);
-  box-shadow: 0 0 0 3px var(--c-120);
+  box-shadow: 0 0 0 3px var(--focus-ring);
 }
 
 .file-input-trigger > svg {
@@ -84,7 +74,7 @@
   padding: 7px 8px 7px 10px;
   border: 1px solid var(--border);
   border-radius: 5px;
-  background: var(--c-116);
+  background: var(--surface);
 }
 
 .file-selection-list li > span {
@@ -104,7 +94,7 @@
 
 .file-selection-list small {
   color: var(--muted);
-  font-size: 11px;
+  font-size: var(--type-small);
 }
 
 .file-selection-list button {
@@ -115,27 +105,14 @@
   border: 1px solid var(--border);
   border-radius: 5px;
   color: var(--muted-strong);
-  background: var(--c-116);
+  background: var(--surface);
 }
 
 .file-selection-list button:hover,
 .file-selection-list button:focus-visible {
-  border-color: var(--c-087);
-  color: var(--c-037);
-  background: var(--c-112);
-}
-
-@media (max-width: 720px) {
-  .page {
-    width: min(100% - 24px, 1540px);
-    padding-top: 18px;
-  }
-}
-
-@media (max-width: 720px) {
-  .page-title-row {
-    grid-template-columns: 1fr;
-  }
+  border-color: var(--border);
+  color: var(--danger);
+  background: var(--danger-soft);
 }
 
 .button-sm,
@@ -156,32 +133,14 @@
   opacity: 0.75;
 }
 
-.badge-danger {
-  color: var(--danger);
-  background: color-mix(in srgb, var(--danger) 10%, var(--surface));
-  border-color: color-mix(in srgb, var(--danger) 28%, var(--border));
-}
-
-.badge-info {
-  color: var(--info);
-  background: color-mix(in srgb, var(--info) 10%, var(--surface));
-  border-color: color-mix(in srgb, var(--info) 28%, var(--border));
-}
-
-.badge-success {
-  color: var(--success);
-  background: color-mix(in srgb, var(--success) 10%, var(--surface));
-  border-color: color-mix(in srgb, var(--success) 28%, var(--border));
-}
-
 .badge-compact {
   min-height: 20px;
   padding-inline: 6px;
-  font-size: 11px;
+  font-size: var(--type-small);
 }
 
 .card-elevated {
-  box-shadow: var(--shadow);
+  box-shadow: var(--shadow-raised);
 }
 
 .card-outlined {

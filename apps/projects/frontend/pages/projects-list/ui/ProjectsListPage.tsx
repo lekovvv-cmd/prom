@@ -48,22 +48,23 @@ export function ProjectsListPage() {
   return (
     <>
       <Header />
-      <PageLayout title="Витрина проектов">
+      <PageLayout
+        title="Витрина проектов"
+        summary={
+          projectsQuery.data && (
+            <>
+              <strong>{total}</strong> {projectCountLabel(total)}
+              {projectsQuery.isPlaceholderData && " · Обновляем…"}{" "}
+            </>
+          )
+        }
+      >
         <div className="showcase-layout">
           <aside className="filter-rail" aria-label="Фильтры проектов">
             <ProjectFilters value={filters} onChange={setFilters} />
           </aside>
 
           <section className="project-stream" aria-label="Список проектов">
-            {projectsQuery.data && (
-              <div className="stream-toolbar" role="status">
-                <div>
-                  <strong>{total}</strong>
-                  <span>{projectCountLabel(total)}</span>
-                </div>
-                {projectsQuery.isPlaceholderData && <span>Обновляем…</span>}
-              </div>
-            )}
             {visibleRecommendations.length > 0 && (
               <ProjectRecommendations
                 recommendations={visibleRecommendations}

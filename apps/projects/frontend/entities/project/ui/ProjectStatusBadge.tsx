@@ -18,5 +18,9 @@ const tones: Record<ProjectStatus, BadgeTone> = {
 };
 
 export function ProjectStatusBadge({ status }: { status: ProjectStatus }) {
-  return <Badge tone={tones[status]}>{labels[status]}</Badge>;
+  return (
+    <Badge className="badge-status" tone={tones[status]}>
+      {labels[status]}
+    </Badge>
+  );
 }

@@ -1,38 +1,26 @@
 @import "tailwindcss";
 @import "./theme.css";
+@import "@prom/ui/tokens.css";
 
 :root {
   color-scheme: light;
-  font-family:
-    Inter,
-    "Segoe UI",
-    system-ui,
-    -apple-system,
-    BlinkMacSystemFont,
-    "Helvetica Neue",
-    Arial,
-    sans-serif;
-  color: var(--c-013);
-  background: var(--c-116);
-  --bg: var(--c-116);
-  --surface: var(--c-116);
-  --surface-alt: var(--c-099);
-  --surface-strong: var(--c-082);
-  --text: var(--c-013);
-  --muted: var(--c-031);
-  --muted-strong: var(--c-025);
-  --border: var(--c-065);
-  --border-strong: var(--c-044);
-  --accent: var(--c-009);
-  --accent-dark: var(--c-008);
-  --accent-soft: var(--c-071);
-  --danger: var(--c-043);
-  --success: var(--c-014);
-  --warning: var(--c-040);
-  --info: var(--c-021);
-  --focus-ring: var(--c-122);
-  --overlay: var(--c-141);
-  --shadow: 0 14px 28px var(--c-137);
+  font-family: var(--font-body);
+  font-size: 100%;
+  line-height: 1.5;
+  color: var(--text);
+  --bg: var(--surface-alt);
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--font-heading);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+h2 {
+  font-size: var(--type-heading);
 }
 
 * {
@@ -66,24 +54,6 @@ button {
   color: inherit;
 }
 
-:root {
-  --text: var(--c-012);
-  --muted: var(--c-032);
-  --muted-strong: var(--c-024);
-  --border: var(--c-060);
-  --surface-alt: var(--c-100);
-  --surface-strong: var(--c-082);
-  --accent: var(--c-009);
-  --accent-dark: var(--c-007);
-  --accent-soft: var(--c-070);
-  --shadow: 0 8px 22px var(--c-132);
-}
-
-body {
-  color: var(--text);
-  background: var(--surface-alt);
-}
-
 :focus-visible {
   outline: 2px solid var(--accent-dark);
   outline-offset: 3px;
@@ -96,5 +66,15 @@ body {
 @media (min-width: 1181px) {
   html {
     scroll-padding-top: 84px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0s;
+    animation-duration: 0s;
+    scroll-behavior: auto;
   }
 }

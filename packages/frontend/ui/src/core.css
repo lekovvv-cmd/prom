@@ -1,3 +1,4 @@
 @reference "../../../../apps/platform-shell/src/app/styles/globals.css";
+@import "./styles/components/page.css";
 @import "./styles/components/actions.css";
 @import "./styles/components/forms.css";

@@ -7,7 +7,7 @@
   border: 1px solid var(--border);
   border-left: 5px solid var(--accent);
   @apply rounded-md;
-  background: var(--c-116);
+  background: var(--surface);
 }
 
 .project-management-hero p {
@@ -158,11 +158,11 @@
   padding: 12px;
   border: 1px solid var(--border);
   @apply rounded-md;
-  background: var(--c-116);
+  background: var(--surface);
 }
 
 .task-card-overdue {
-  border-color: var(--c-142);
+  border-color: var(--border);
   border-left: 4px solid var(--danger);
 }
 
@@ -201,9 +201,9 @@
 
 .task-meta dt {
   color: var(--muted);
-  font-size: 11px;
+  font-size: var(--type-small);
   font-weight: 800;
-  text-transform: uppercase;
+  text-transform: none;
 }
 
 .task-meta dd {

@@ -3,54 +3,24 @@
   @apply flex items-center;
 }
 
-.page {
-  width: min(1480px, calc(100% - 48px));
-  margin: 0 auto;
-  padding: 38px 0 56px;
-}
-
-.page-title-row {
-  @apply flex justify-between gap-6 items-end;
-  margin-bottom: 26px;
-  padding-bottom: 18px;
-  border-bottom: 1px solid var(--border);
-}
-
-.page h1 {
-  @apply m-0;
-  color: var(--c-002);
-  font-size: clamp(34px, 4vw, 56px);
-  line-height: 0.98;
-  letter-spacing: 0;
-}
-
-.page-title-row p {
-  max-width: 760px;
-  margin: 12px 0 0;
-  color: var(--muted);
-  @apply text-base;
-  line-height: 1.55;
-  text-wrap: pretty;
-}
-
-.page-actions {
-  @apply flex gap-2.5 flex-wrap;
-}
-
 .button {
   @apply justify-center gap-2;
-  min-height: 38px;
-  padding: 0 13px;
+  min-height: var(--control-height);
+  padding: 7px 16px;
   border: 1px solid transparent;
-  @apply rounded cursor-pointer text-sm;
-  font-weight: 760;
-  line-height: 1;
+  border-radius: var(--radius-control);
+  @apply cursor-pointer text-sm;
+  font-weight: 560;
+  line-height: 1.25;
   transition:
-    background 0.14s ease,
-    border-color 0.14s ease,
-    color 0.14s ease;
+    background var(--motion) ease,
+    border-color var(--motion) ease,
+    color var(--motion) ease;
 }
 
+.button:active:not(:disabled) {
+  filter: brightness(0.93);
+}
 .button:disabled {
   @apply cursor-not-allowed;
   opacity: 0.62;
@@ -62,19 +32,19 @@
   border-color: var(--accent-dark);
 }
 
-.button-primary:hover {
-  background: var(--accent);
-  border-color: var(--accent);
+.button-primary:hover:not(:disabled) {
+  background: var(--action-hover);
+  border-color: var(--action-hover);
 }
 
 .button-secondary {
-  color: var(--c-002);
+  color: var(--action-hover);
   background: var(--accent-soft);
-  border-color: var(--c-127);
+  border-color: var(--accent-line);
 }
 
 .button-secondary:hover {
-  background: var(--c-062);
+  background: var(--accent-soft);
   border-color: var(--accent);
 }
 
@@ -84,12 +54,12 @@
 }
 
 .button-ghost:hover {
-  color: var(--c-002);
+  color: var(--text);
   background: var(--surface-alt);
 }
 
 .button-danger {
-  color: var(--c-116);
+  color: var(--surface);
   background: var(--danger);
 }
 
@@ -99,37 +69,36 @@
 .modal {
   background: var(--surface);
   border: 1px solid var(--border);
-  @apply rounded-md;
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow);
 }
 
 .field {
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
   @apply grid;
   gap: 5px;
   color: var(--muted-strong);
-  font-size: 11px;
-  font-weight: 620;
-  text-transform: uppercase;
+  font-size: var(--type-label);
+  font-weight: 550;
+  text-transform: none;
 }
 
 .field input,
 .field textarea,
 .field select {
-  @apply w-full;
-  min-height: 38px;
-  border: 1px solid var(--border);
-  border-radius: 5px;
+  @apply w-full min-w-0;
+  min-height: var(--control-height);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-control);
   padding: 9px 11px;
   color: var(--text);
-  background: var(--c-116);
+  background: var(--surface);
   outline: none;
   text-transform: none;
-  @apply text-sm;
-}
-
-.field input:not([type="checkbox"]):not([type="radio"]),
-.field select {
-  height: 42px;
-  min-height: 42px;
+  font-size: 15px;
+  font-weight: 400;
+  line-height: 1.4;
 }
 
 .select-control {
@@ -171,7 +140,7 @@
 
 .select-clear:hover,
 .select-clear:focus-visible {
-  color: var(--c-002);
+  color: var(--text);
   background: var(--surface-alt);
   border-color: var(--border);
 }
@@ -199,17 +168,17 @@
   @apply overflow-auto;
   border: 1px solid var(--border-strong);
   @apply rounded-md;
-  background: var(--c-116);
+  background: var(--surface);
   box-shadow: var(--shadow);
 }
 
 .searchable-select-option {
-  min-height: 38px;
+  min-height: var(--control-height);
   @apply border-0;
   border-bottom: 1px solid var(--border);
   padding: 9px 11px;
   color: var(--text);
-  background: var(--c-116);
+  background: var(--surface);
   @apply cursor-pointer text-left;
   text-transform: none;
 }
@@ -217,7 +186,7 @@
 .searchable-select-option:hover,
 .searchable-select-option.active,
 .searchable-select-option[aria-selected="true"] {
-  color: var(--c-003);
+  color: var(--action-hover);
   background: var(--accent-soft);
 }
 
@@ -242,13 +211,12 @@
 .field input:focus,
 .field textarea:focus,
 .field select:focus {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 3px var(--c-121);
+  border-color: var(--accent-dark);
+  box-shadow: 0 0 0 3px var(--focus-ring);
 }
 
 .card {
-  padding: 18px;
-  box-shadow: none;
+  padding: var(--panel-padding);
 }
 
 .card p,
@@ -258,22 +226,8 @@
   line-height: 1.55;
 }
 
-.page-back-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  margin-bottom: 8px;
-  color: var(--muted-strong);
-  font-size: 14px;
-  text-decoration: none;
-}
-.page-back-link:hover {
-  color: var(--accent-dark);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.page-back-link:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 3px;
+.field input::placeholder,
+.field textarea::placeholder {
+  color: var(--muted);
+  opacity: 1;
 }

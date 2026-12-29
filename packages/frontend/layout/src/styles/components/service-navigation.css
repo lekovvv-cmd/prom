@@ -41,7 +41,7 @@
 }
 .service-switcher-trigger:focus-visible,
 .service-switcher-list a:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--accent-dark);
   outline-offset: 3px;
 }
 .service-switcher-list {
@@ -99,7 +99,7 @@
   }
   .header-identity .brand-logo {
     width: 64px;
-    height: 40px;
+    height: var(--control-height);
   }
   .service-switcher-trigger {
     gap: 6px;
@@ -129,7 +129,7 @@
     grid-template-columns: minmax(0, 1fr) auto;
     gap: 0 20px;
     min-height: 68px;
-    padding: 6px max(20px, (100% - 1440px) / 2);
+    padding: 6px max(var(--gutter), (100% - var(--content-width)) / 2);
     background: var(--surface);
   }
   .header-identity {
